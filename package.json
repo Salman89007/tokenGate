@@ -1,0 +1,24 @@
+{
+  "name": "tokengate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Free, 100% local AI gateway proxy with failover, budget caps, and secret scrubbing.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@tokengate/core && npm run build --workspace=@tokengate/proxy",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "proxy:dev": "npm run dev --workspace=@tokengate/proxy",
+    "proxy:start": "npm run start --workspace=@tokengate/proxy",
+    "smoke": "npm run smoke --workspace=@tokengate/proxy",
+    "typecheck": "npm run typecheck --workspace=@tokengate/core && npm run typecheck --workspace=@tokengate/proxy"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.4"
+  }
+}
