@@ -47,6 +47,10 @@ jobs:
       - run: npm ci
       - run: npm run build
 
+      - name: Generate platform icons (.ico / .icns) from icon.png
+        working-directory: apps/desktop
+        run: npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png
+
       - name: Build Tauri bundle
         uses: tauri-apps/tauri-action@v0
         env:
