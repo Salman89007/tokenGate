@@ -57,7 +57,7 @@ export function trimTextLight(input: string): TrimTextResult {
     outLines.push(line);
   }
 
-  const trimmed = outLines.join('\n').trim();
+  const trimmed = outLines.join('\n').replace(/^\n+|\n+$/g, '');
   const charsSaved = Math.max(0, originalLen - trimmed.length);
   return {
     text: trimmed,

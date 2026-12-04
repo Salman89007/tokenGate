@@ -1,24 +1,25 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type {
+  CanonicalUsage,
   OpenAIChatCompletionRequest,
   OpenAIModelObject,
   OpenAIModelsResponse,
-  ProviderId,
-  ProxyConfig,
 } from '@tokengate/core';
-import { type ProviderAdapter, ProviderHttpError } from '../adapters/index.js';
-import { resolveModelMapping } from '../pipeline/mapper.js';
+import { ProviderHttpError } from '../adapters/index.js';
+import { BudgetExceededError } from '../pipeline/budget.js';
+import {
+  type PipelineContext,
+  executeNonStreaming,
+  executeStreaming,
+} from '../pipeline/executor.js';
 import {
   canonicalResponseToOpenAI,
   createOpenAIStreamSerializer,
   openaiRequestToCanonical,
 } from '../translators/openai-wire.js';
 
-export interface RouteContext {
-  config: ProxyConfig;
-  adapters: Record<ProviderId, ProviderAdapter>;
-}
+export type RouteContext = PipelineContext;
 
 export function registerOpenAIRoutes(app: FastifyInstance, ctx: RouteContext): void {
   // GET /v1/models
@@ -27,8 +28,11 @@ export function registerOpenAIRoutes(app: FastifyInstance, ctx: RouteContext): v
     const seen = new Set<string>();
     const models: OpenAIModelObject[] = [];
 
+    const dbMappings = ctx.store.listModelMappings();
+    const mappings = dbMappings.length > 0 ? dbMappings : ctx.config.modelMappings;
+
     // 1. Include configured model mapping aliases
-    for (const mapping of ctx.config.modelMappings) {
+    for (const mapping of mappings) {
       if (mapping.enabled === false) continue;
       if (!seen.has(mapping.alias)) {
         seen.add(mapping.alias);
@@ -87,25 +91,6 @@ export function registerOpenAIRoutes(app: FastifyInstance, ctx: RouteContext): v
     const headers = normalizeHeaders(request.headers);
     const canonicalReq = openaiRequestToCanonical(body, requestId, headers);
 
-    const resolved = resolveModelMapping(
-      canonicalReq.model,
-      ctx.config.modelMappings,
-      ctx.config.defaultProvider ?? 'ollama',
-    );
-    const primary = resolved.targets[0];
-    const providerCfg = ctx.config.providers[primary.provider];
-    const adapter = ctx.adapters[primary.provider];
-
-    if (!providerCfg || !adapter) {
-      return reply.status(400).send({
-        error: {
-          message: `Unknown provider "${primary.provider}" for model "${body.model}".`,
-          type: 'invalid_request_error',
-          code: 'unknown_provider',
-        },
-      });
-    }
-
     const abortController = new AbortController();
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) abortController.abort();
@@ -113,48 +98,52 @@ export function registerOpenAIRoutes(app: FastifyInstance, ctx: RouteContext): v
 
     try {
       if (!canonicalReq.stream) {
-        const canonicalRes = await adapter.complete(
-          canonicalReq,
-          primary.model,
-          providerCfg,
-          abortController.signal,
-        );
-        reply.header('x-tokengate-provider', primary.provider);
-        reply.header('x-tokengate-model', primary.model);
-        return reply.send(canonicalResponseToOpenAI(canonicalRes));
+        const result = await executeNonStreaming(canonicalReq, ctx, abortController.signal);
+        reply.header('x-tokengate-provider', result.provider);
+        reply.header('x-tokengate-model', result.model);
+        reply.header('x-tokengate-failovers', String(result.failoverTrace.length));
+        reply.header('x-tokengate-tokens-saved', String(result.tokensSavedEst));
+        reply.header('x-tokengate-redactions', String(result.scrubberRedactions));
+        return reply.send(canonicalResponseToOpenAI(result.response));
       }
 
-      // Streaming SSE response
-      const serializer = createOpenAIStreamSerializer(requestId, primary.model);
-      const stream = adapter.stream(
-        canonicalReq,
-        primary.model,
-        providerCfg,
-        abortController.signal,
-      );
-
-      // Peek first event before committing HTTP 200 headers so upstream 4xx/5xx propagate cleanly
-      const first = await stream.next();
+      // Streaming SSE with pre-header failover
+      const exec = await executeStreaming(canonicalReq, ctx, abortController.signal);
+      const serializer = createOpenAIStreamSerializer(requestId, exec.model);
 
       reply.raw.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',
-        'x-tokengate-provider': primary.provider,
-        'x-tokengate-model': primary.model,
+        'x-tokengate-provider': exec.provider,
+        'x-tokengate-model': exec.model,
+        'x-tokengate-failovers': String(exec.failoverTrace.length),
+        'x-tokengate-tokens-saved': String(exec.tokensSavedEst),
+        'x-tokengate-redactions': String(exec.scrubberRedactions),
       });
 
-      if (!first.done) {
-        for (const chunk of serializer(first.value)) {
+      const finalUsage: CanonicalUsage = { inputTokens: 0, outputTokens: 0 };
+      const trackAndWrite = (event: Parameters<typeof serializer>[0]) => {
+        if (event.type === 'usage') {
+          finalUsage.inputTokens = event.usage.inputTokens || finalUsage.inputTokens;
+          finalUsage.outputTokens = event.usage.outputTokens || finalUsage.outputTokens;
+        } else if (event.type === 'message_stop' && event.usage) {
+          finalUsage.inputTokens = event.usage.inputTokens || finalUsage.inputTokens;
+          finalUsage.outputTokens = event.usage.outputTokens || finalUsage.outputTokens;
+        }
+        for (const chunk of serializer(event)) {
           reply.raw.write(chunk);
         }
-        for await (const event of stream) {
-          for (const chunk of serializer(event)) {
-            reply.raw.write(chunk);
-          }
+      };
+
+      if (!exec.firstEvent.done) {
+        trackAndWrite(exec.firstEvent.value);
+        for await (const event of exec.stream) {
+          trackAndWrite(event);
         }
       }
 
+      exec.finishLogging(finalUsage, 200);
       reply.raw.end();
       return reply;
     } catch (err) {
@@ -164,6 +153,15 @@ export function registerOpenAIRoutes(app: FastifyInstance, ctx: RouteContext): v
 }
 
 function sendOpenAIError(reply: FastifyReply, err: unknown) {
+  if (err instanceof BudgetExceededError) {
+    return reply.status(err.statusCode).send({
+      error: {
+        message: err.message,
+        type: 'budget_exceeded',
+        code: err.code,
+      },
+    });
+  }
   if (err instanceof ProviderHttpError) {
     return reply.status(err.statusCode).send({
       error: {

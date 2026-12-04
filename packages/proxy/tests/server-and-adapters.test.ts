@@ -215,6 +215,13 @@ describe('Proxy server + all 5 adapters end-to-end (mock upstream)', () => {
       host: '127.0.0.1',
       port: 0,
       defaultProvider: 'ollama',
+      guardrails: {
+        scrubberEnabled: true,
+        scrubberApplyToLocal: false,
+        trimmerEnabled: false,
+        autoFailoverToOllama: false,
+        defaultOllamaModel: 'qwen2.5-coder:7b',
+      },
       modelMappings: [
         { alias: 'haiku', target: { provider: 'ollama', model: 'qwen2.5-coder:7b' } },
         { alias: 'sonnet', target: { provider: 'gemini', model: 'gemini-2.5-flash' } },

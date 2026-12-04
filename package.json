@@ -4,10 +4,15 @@
   "private": true,
   "description": "Free, 100% local AI gateway proxy with failover, budget caps, and secret scrubbing.",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "build": "npm run build --workspace=@tokengate/core && npm run build --workspace=@tokengate/proxy",
+    "build:desktop": "npm run build --workspace=@tokengate/desktop",
+    "build:web": "npm run build --workspace=@tokengate/web",
+    "desktop:dev": "npm run dev --workspace=@tokengate/desktop",
+    "web:dev": "npm run dev --workspace=@tokengate/web",
     "test": "vitest run",
     "test:watch": "vitest",
     "proxy:dev": "npm run dev --workspace=@tokengate/proxy",

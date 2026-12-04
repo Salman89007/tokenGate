@@ -3,24 +3,55 @@ import type { ProviderId, ProxyConfig } from '@tokengate/core';
 import { type ProviderAdapter, createAdapterRegistry } from './adapters/index.js';
 import { BRAND } from './config/brand.js';
 import { createDefaultConfig } from './config/defaults.js';
+import { TokenGateStore } from './db/store.js';
+import { registerAdminRoutes } from './routes/admin.js';
 import { registerAnthropicRoutes } from './routes/anthropic.js';
 import { registerOpenAIRoutes } from './routes/openai.js';
 
 export interface CreateServerOptions {
   config?: ProxyConfig;
   adapters?: Record<ProviderId, ProviderAdapter>;
+  store?: TokenGateStore;
   logger?: boolean;
 }
 
-export function createProxyServer(options: CreateServerOptions = {}): FastifyInstance {
+export interface ProxyServerInstance extends FastifyInstance {
+  tokengateStore: TokenGateStore;
+}
+
+export function createProxyServer(options: CreateServerOptions = {}): ProxyServerInstance {
   const config = options.config ?? createDefaultConfig();
   const adapters = options.adapters ?? createAdapterRegistry();
+  const ownedStore = !options.store;
+  const store = options.store ?? new TokenGateStore(config.dbPath ?? ':memory:', config.providers);
 
   // Disable request body logging so prompts and secrets are never written to logs
-  const app = Fastify({
-    logger: options.logger ?? false,
-    bodyLimit: 20 * 1024 * 1024, // 20 MB for large context / base64 images
+  const app = Object.assign(
+    Fastify({
+      logger: options.logger ?? false,
+      bodyLimit: 20 * 1024 * 1024,
+    }),
+    { tokengateStore: store },
+  );
+
+  // Allow local Desktop UI (Tauri webview / Vite dev server) to talk to /admin/*
+  app.addHook('onSend', async (request, reply, payload) => {
+    const origin = request.headers.origin;
+    if (
+      origin &&
+      (origin.startsWith('http://localhost:') ||
+        origin.startsWith('http://127.0.0.1:') ||
+        origin.startsWith('tauri://') ||
+        origin === 'https://tauri.localhost')
+    ) {
+      reply.header('Access-Control-Allow-Origin', origin);
+      reply.header('Access-Control-Allow-Headers', 'Content-Type, X-TokenGate-Admin-Token, X-TokenGate-Project');
+      reply.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    }
+    return payload;
   });
+
+  app.options('/*', async (_req, reply) => reply.status(204).send());
 
   app.get('/health', async () => {
     const providers = Object.values(config.providers).map((p) => ({
@@ -38,9 +69,16 @@ export function createProxyServer(options: CreateServerOptions = {}): FastifyIns
     };
   });
 
-  const ctx = { config, adapters };
+  const ctx = { config, adapters, store };
   registerOpenAIRoutes(app, ctx);
   registerAnthropicRoutes(app, ctx);
+  registerAdminRoutes(app, ctx);
+
+  if (ownedStore) {
+    app.addHook('onClose', async () => {
+      store.close();
+    });
+  }
 
   return app;
 }
