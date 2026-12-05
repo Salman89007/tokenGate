@@ -18,6 +18,7 @@ export function RoutingRules() {
   const [targetModel, setTargetModel] = useState('gemini-2.5-flash');
   const [fallbackProvider, setFallbackProvider] = useState<ProviderId>('ollama');
   const [fallbackModel, setFallbackModel] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
   const load = async () => {
     const res = await api.rules();
@@ -31,6 +32,17 @@ export function RoutingRules() {
   const addRule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !targetModel.trim()) return;
+    if (
+      !matchModelGlob.trim() &&
+      !matchProjectTag.trim() &&
+      !matchHeaderKey.trim() &&
+      !minPromptChars &&
+      !maxPromptChars
+    ) {
+      setFormError('Set at least one match condition (or "*" as Model glob for a catch-all).');
+      return;
+    }
+    setFormError(null);
 
     const targetChain: ProviderTarget[] = [{ provider: targetProvider, model: targetModel.trim() }];
     if (fallbackModel.trim()) {
@@ -176,6 +188,9 @@ export function RoutingRules() {
           <Plus className="h-4 w-4" />
           Add Rule
         </button>
+        {formError && (
+          <p className="text-xs text-rose-300 md:col-span-3">{formError}</p>
+        )}
       </form>
 
       <div className="space-y-2.5">

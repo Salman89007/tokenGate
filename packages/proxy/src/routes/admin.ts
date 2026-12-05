@@ -186,8 +186,22 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: PipelineContext):
   // Routing Rules
   app.get('/admin/rules', async () => ({ items: ctx.store.listRoutingRules() }));
 
-  app.post<{ Body: Omit<RoutingRuleConfig, 'id'> }>('/admin/rules', async (req) => {
-    const id = ctx.store.createRoutingRule(req.body);
+  app.post<{ Body: Omit<RoutingRuleConfig, 'id'> }>('/admin/rules', async (req, reply) => {
+    const r = req.body;
+    const hasCondition = Boolean(
+      r.matchModelGlob ||
+        r.matchProjectTag ||
+        r.matchHeaderKey ||
+        (r.minPromptChars !== null && r.minPromptChars !== undefined) ||
+        (r.maxPromptChars !== null && r.maxPromptChars !== undefined),
+    );
+    if (!hasCondition) {
+      return reply.status(400).send({
+        error:
+          'Routing rule must specify at least one match condition (model glob, project tag, header, or prompt char limit). Use "*" as model glob for an explicit catch-all.',
+      });
+    }
+    const id = ctx.store.createRoutingRule(r);
     return { ok: true, id };
   });
 

@@ -153,6 +153,17 @@ export function prepareExecution(req: CanonicalRequest, ctx: PipelineContext): P
   };
 }
 
+function logRouteDecision(
+  req: CanonicalRequest,
+  target: ProviderTarget,
+  attemptIndex: number,
+): void {
+  const suffix = attemptIndex > 0 ? ` (failover #${attemptIndex})` : '';
+  console.log(
+    `[TokenGate] route: requested="${req.model}" -> upstream="${target.provider}/${target.model}"${suffix}`,
+  );
+}
+
 /**
  * Executes a non-streaming request through the failover chain and logs usage to SQLite.
  */
@@ -185,6 +196,7 @@ export async function executeNonStreaming(
     }
 
     const attemptStart = Date.now();
+    logRouteDecision(req, target, i);
     try {
       const response = await adapter.complete(prepared.request, target.model, providerCfg, signal);
       const totalLatency = Date.now() - startedAt;
@@ -242,8 +254,9 @@ export async function executeNonStreaming(
     }
   }
 
-  // Record failed request
-  const lastTarget = prepared.targets[prepared.targets.length - 1];
+  // Record failed request against the target that actually ran
+  const lastAttempt = failoverTrace[failoverTrace.length - 1];
+  const lastTarget = lastAttempt ?? prepared.targets[0];
   const statusCode = lastError instanceof ProviderHttpError ? lastError.statusCode : 502;
   ctx.store.insertUsageLog({
     requestId: req.id,
@@ -300,6 +313,7 @@ export async function executeStreaming(
     }
 
     const attemptStart = Date.now();
+    logRouteDecision(req, target, i);
     try {
       const stream = adapter.stream(prepared.request, target.model, providerCfg, signal);
       const firstEvent = await stream.next();
@@ -362,7 +376,8 @@ export async function executeStreaming(
     }
   }
 
-  const lastTarget = prepared.targets[prepared.targets.length - 1];
+  const lastAttempt = failoverTrace[failoverTrace.length - 1];
+  const lastTarget = lastAttempt ?? prepared.targets[0];
   const statusCode = lastError instanceof ProviderHttpError ? lastError.statusCode : 502;
   ctx.store.insertUsageLog({
     requestId: req.id,

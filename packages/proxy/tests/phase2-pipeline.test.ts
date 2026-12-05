@@ -361,6 +361,7 @@ describe('Phase 2: Routing, Failover, Budget Caps, Secret Scrubber, Trimmer & SQ
         name: 'Toggleable rule',
         priority: 5,
         enabled: true,
+        matchModelGlob: 'local-*',
         targetChain: [{ provider: 'ollama', model: 'qwen2.5-coder:7b' }],
       },
     });
@@ -373,6 +374,52 @@ describe('Phase 2: Routing, Failover, Budget Caps, Secret Scrubber, Trimmer & SQ
     });
     expect(ruleToggle.statusCode).toBe(200);
     expect(app.tokengateStore.listRoutingRules().find((r) => r.id === ruleId)?.enabled).toBe(false);
+
+    await app.close();
+  });
+
+  it('passes gemini/gemini-3.5-flash-lite through unchanged even when an empty-condition routing rule exists', async () => {
+    let requestedUrl = '';
+    vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+      requestedUrl = String(input);
+      return jsonResponse({
+        candidates: [
+          { content: { role: 'model', parts: [{ text: 'ok from 3.5-flash-lite' }] }, finishReason: 'STOP' },
+        ],
+        usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 4 },
+      });
+    });
+
+    const config = makeBaseConfig();
+    config.routingRules = [
+      {
+        name: 'Incomplete rule without match conditions',
+        priority: 1,
+        enabled: true,
+        matchModelGlob: null,
+        matchProjectTag: null,
+        matchHeaderKey: null,
+        minPromptChars: null,
+        maxPromptChars: null,
+        targetChain: [{ provider: 'gemini', model: 'gemini-4' }],
+      },
+    ];
+
+    const app = createProxyServer({ config });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/chat/completions',
+      payload: {
+        model: 'gemini/gemini-3.5-flash-lite',
+        messages: [{ role: 'user', content: 'Hello!' }],
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['x-tokengate-provider']).toBe('gemini');
+    expect(res.headers['x-tokengate-model']).toBe('gemini-3.5-flash-lite');
+    expect(requestedUrl).toContain('/models/gemini-3.5-flash-lite:generateContent');
+    expect(requestedUrl).not.toContain('gemini-4');
 
     await app.close();
   });

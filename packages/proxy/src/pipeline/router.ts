@@ -51,6 +51,17 @@ export function resolveRoute(
   let targets: ProviderTarget[] = [];
 
   for (const rule of sortedRules) {
+    // Require at least one explicit match condition so an incomplete rule
+    // cannot silently hijack every request (use matchModelGlob="*" for an intentional catch-all).
+    const hasCondition = Boolean(
+      rule.matchModelGlob ||
+        rule.matchProjectTag ||
+        rule.matchHeaderKey ||
+        (rule.minPromptChars !== null && rule.minPromptChars !== undefined) ||
+        (rule.maxPromptChars !== null && rule.maxPromptChars !== undefined),
+    );
+    if (!hasCondition) continue;
+
     if (rule.matchModelGlob && !matchGlob(rule.matchModelGlob.toLowerCase(), req.model.toLowerCase())) {
       continue;
     }
