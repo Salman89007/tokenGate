@@ -210,6 +210,20 @@ export const api = {
   timeseries: (days = 7) =>
     adminFetch<{ items: DailyTimeseriesPoint[] }>(`/admin/timeseries?days=${days}`),
   usage: (limit = 50) => adminFetch<{ items: UsageLogEntry[] }>(`/admin/usage?limit=${limit}`),
+  downloadUsageCsv: async (limit = 2000): Promise<void> => {
+    const headers: Record<string, string> = adminToken
+      ? { 'X-TokenGate-Admin-Token': adminToken }
+      : {};
+    const res = await fetch(`${proxyBaseUrl}/admin/usage.csv?limit=${limit}`, { headers });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tokengate-usage-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
   scrubberLogs: (limit = 100) =>
     adminFetch<{ items: ScrubberEventEntry[] }>(`/admin/scrubber-logs?limit=${limit}`),
   providers: () => adminFetch<{ items: ProviderStatus[] }>('/admin/providers'),
@@ -235,6 +249,11 @@ export const api = {
     adminFetch<{ ok: boolean }>(`/admin/mappings/${encodeURIComponent(alias)}`, {
       method: 'DELETE',
     }),
+  toggleMapping: (alias: string, enabled: boolean) =>
+    adminFetch<{ ok: boolean }>(`/admin/mappings/${encodeURIComponent(alias)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+    }),
   rules: () => adminFetch<{ items: RoutingRuleConfig[] }>('/admin/rules'),
   createRule: (r: Omit<RoutingRuleConfig, 'id'>) =>
     adminFetch<{ ok: boolean; id: number }>('/admin/rules', {
@@ -242,6 +261,11 @@ export const api = {
       body: JSON.stringify(r),
     }),
   deleteRule: (id: number) => adminFetch<{ ok: boolean }>(`/admin/rules/${id}`, { method: 'DELETE' }),
+  toggleRule: (id: number, enabled: boolean) =>
+    adminFetch<{ ok: boolean }>(`/admin/rules/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+    }),
   budgets: () => adminFetch<{ items: BudgetWithSpend[] }>('/admin/budgets'),
   saveBudget: (b: BudgetConfig) =>
     adminFetch<{ ok: boolean }>('/admin/budgets', {

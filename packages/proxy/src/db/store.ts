@@ -87,9 +87,27 @@ export class TokenGateStore {
     this.db.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (1)').run();
 
     if (initialProviders) {
+      this.applySavedProviders(initialProviders);
       this.syncProvidersMetadata(initialProviders);
     }
     this.seedDefaultPricing();
+  }
+
+  /**
+   * Restores user-edited provider baseUrl / timeoutMs from SQLite onto in-memory config.
+   * Never reads or stores API keys.
+   */
+  applySavedProviders(providers: Record<ProviderId, ProviderConfig>): void {
+    const rows = this.db
+      .prepare('SELECT id, base_url, timeout_ms, priority FROM providers')
+      .all() as Array<{ id: string; base_url: string; timeout_ms: number; priority: number }>;
+    for (const r of rows) {
+      const target = providers[r.id as ProviderId];
+      if (!target) continue;
+      if (r.base_url) target.baseUrl = r.base_url;
+      if (Number.isFinite(r.timeout_ms) && r.timeout_ms > 0) target.timeoutMs = r.timeout_ms;
+      if (Number.isFinite(r.priority)) target.priority = r.priority;
+    }
   }
 
   close(): void {
@@ -201,6 +219,12 @@ export class TokenGateStore {
     this.db.prepare('DELETE FROM model_mappings WHERE alias = ?').run(alias);
   }
 
+  toggleModelMapping(alias: string, enabled: boolean): void {
+    this.db
+      .prepare("UPDATE model_mappings SET enabled = ?, updated_at = datetime('now') WHERE alias = ?")
+      .run(enabled ? 1 : 0, alias);
+  }
+
   // --- Routing Rules ---
 
   listRoutingRules(): RoutingRuleConfig[] {
@@ -246,6 +270,12 @@ export class TokenGateStore {
 
   deleteRoutingRule(id: number): void {
     this.db.prepare('DELETE FROM routing_rules WHERE id = ?').run(id);
+  }
+
+  toggleRoutingRule(id: number, enabled: boolean): void {
+    this.db
+      .prepare("UPDATE routing_rules SET enabled = ?, updated_at = datetime('now') WHERE id = ?")
+      .run(enabled ? 1 : 0, id);
   }
 
   // --- Budgets ---

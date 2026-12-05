@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   DollarSign,
+  Download,
   RefreshCw,
   ShieldAlert,
   Sparkles,
@@ -308,7 +309,16 @@ export function Dashboard() {
 
       {/* Recent Usage Table */}
       <div className="glass-card rounded-2xl p-5">
-        <h2 className="mb-3.5 text-sm font-semibold tracking-tight text-white">Recent Requests</h2>
+        <div className="mb-3.5 flex items-center justify-between">
+          <h2 className="text-sm font-semibold tracking-tight text-white">Recent Requests</h2>
+          <button
+            onClick={() => void api.downloadUsageCsv()}
+            className="glass-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-white/10 text-zinc-400">

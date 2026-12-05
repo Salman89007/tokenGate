@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, KeyRound, PlugZap, Trash2, XCircle } from 'lucide-react';
+import { CheckCircle2, KeyRound, PlugZap, Save, SlidersHorizontal, Trash2, XCircle } from 'lucide-react';
 import type { ProviderId } from '@tokengate/core';
 import {
   api,
@@ -12,6 +12,9 @@ import {
 export function Providers() {
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [keyInputs, setKeyInputs] = useState<Record<string, string>>({});
+  const [urlInputs, setUrlInputs] = useState<Record<string, string>>({});
+  const [timeoutInputs, setTimeoutInputs] = useState<Record<string, string>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [testResults, setTestResults] = useState<
     Record<string, { ok: boolean; msg: string }>
   >({});
@@ -19,6 +22,14 @@ export function Providers() {
   const load = async () => {
     const res = await api.providers();
     setProviders(res.items);
+    const urls: Record<string, string> = {};
+    const timeouts: Record<string, string> = {};
+    for (const p of res.items) {
+      urls[p.id] = p.baseUrl;
+      timeouts[p.id] = String(p.timeoutMs);
+    }
+    setUrlInputs(urls);
+    setTimeoutInputs(timeouts);
   };
 
   useEffect(() => {
@@ -37,6 +48,21 @@ export function Providers() {
   const removeKey = async (id: ProviderId) => {
     await deleteKeyFromKeychain(id);
     await api.updateProvider(id, { apiKey: null, enabled: false });
+    await load();
+  };
+
+  const saveEndpoint = async (id: ProviderId) => {
+    const baseUrl = (urlInputs[id] || '').trim();
+    const timeoutMs = Number(timeoutInputs[id]);
+    if (!baseUrl) return;
+    await api.updateProvider(id, {
+      baseUrl,
+      timeoutMs: Number.isFinite(timeoutMs) && timeoutMs >= 1000 ? timeoutMs : undefined,
+    });
+    setTestResults((prev) => ({
+      ...prev,
+      [id]: { ok: true, msg: 'Endpoint & timeout saved' },
+    }));
     await load();
   };
 
@@ -68,6 +94,7 @@ export function Providers() {
       <div className="grid grid-cols-1 gap-4">
         {providers.map((p) => {
           const test = testResults[p.id];
+          const showAdv = Boolean(expanded[p.id]);
           return (
             <div key={p.id} className="glass-card rounded-2xl p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -81,18 +108,67 @@ export function Providers() {
                   />
                   <div>
                     <div className="font-medium text-white">{p.name}</div>
-                    <div className="text-xs text-zinc-400">{p.baseUrl}</div>
+                    <div className="text-xs text-zinc-400">
+                      {p.baseUrl} · {(p.timeoutMs / 1000).toFixed(0)}s timeout
+                    </div>
                   </div>
                 </div>
 
-                <button
-                  onClick={() => void testConnection(p.id)}
-                  className="glass-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium"
-                >
-                  <PlugZap className="h-3.5 w-3.5 text-zinc-200" />
-                  Test Connection
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() =>
+                      setExpanded((prev) => ({ ...prev, [p.id]: !prev[p.id] }))
+                    }
+                    className="glass-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs text-zinc-300"
+                    title="Customize Base URL & timeout"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    Endpoint
+                  </button>
+                  <button
+                    onClick={() => void testConnection(p.id)}
+                    className="glass-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium"
+                  >
+                    <PlugZap className="h-3.5 w-3.5 text-zinc-200" />
+                    Test Connection
+                  </button>
+                </div>
               </div>
+
+              {showAdv && (
+                <div className="glass-inset mt-3.5 flex flex-wrap items-end gap-2.5 rounded-xl p-3">
+                  <label className="flex min-w-[240px] flex-1 flex-col gap-1 text-[11px] text-zinc-400">
+                    Custom Base URL (e.g. LM Studio, vLLM, Groq, DeepSeek)
+                    <input
+                      value={urlInputs[p.id] ?? p.baseUrl}
+                      onChange={(e) =>
+                        setUrlInputs((prev) => ({ ...prev, [p.id]: e.target.value }))
+                      }
+                      className="glass-input rounded-lg px-2.5 py-1.5 font-mono text-xs"
+                    />
+                  </label>
+                  <label className="flex w-32 flex-col gap-1 text-[11px] text-zinc-400">
+                    Timeout (ms)
+                    <input
+                      type="number"
+                      min={1000}
+                      step={1000}
+                      value={timeoutInputs[p.id] ?? String(p.timeoutMs)}
+                      onChange={(e) =>
+                        setTimeoutInputs((prev) => ({ ...prev, [p.id]: e.target.value }))
+                      }
+                      className="glass-input rounded-lg px-2.5 py-1.5 text-xs tabular-nums"
+                    />
+                  </label>
+                  <button
+                    onClick={() => void saveEndpoint(p.id)}
+                    className="metal-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    Save
+                  </button>
+                </div>
+              )}
 
               {p.isLocal && (
                 <div className="glass-inset mt-3.5 rounded-xl px-3.5 py-2.5 text-xs text-zinc-400">

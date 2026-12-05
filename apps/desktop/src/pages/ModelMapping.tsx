@@ -43,6 +43,11 @@ export function ModelMapping() {
     await load();
   };
 
+  const toggleMapping = async (a: string, enabled: boolean) => {
+    await api.toggleMapping(a, enabled);
+    await load();
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -120,7 +125,7 @@ export function ModelMapping() {
             key={m.alias}
             className="glass-card flex items-center justify-between rounded-2xl px-5 py-3.5"
           >
-            <div className="flex flex-wrap items-center gap-2.5 text-sm">
+            <div className={`flex flex-wrap items-center gap-2.5 text-sm ${m.enabled === false ? 'opacity-50' : ''}`}>
               <code className="rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-zinc-100">
                 {m.alias}
               </code>
@@ -136,13 +141,27 @@ export function ModelMapping() {
                   </span>
                 </>
               )}
+              {m.enabled === false && (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-zinc-400">
+                  Disabled
+                </span>
+              )}
             </div>
-            <button
-              onClick={() => void removeMapping(m.alias)}
-              className="rounded-xl p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={m.enabled !== false}
+                onChange={(e) => void toggleMapping(m.alias, e.target.checked)}
+                className="h-4 w-4 cursor-pointer accent-zinc-200"
+                title={m.enabled !== false ? 'Disable mapping' : 'Enable mapping'}
+              />
+              <button
+                onClick={() => void removeMapping(m.alias)}
+                className="rounded-xl p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         ))}
       </div>

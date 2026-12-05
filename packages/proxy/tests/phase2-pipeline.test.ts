@@ -341,6 +341,39 @@ describe('Phase 2: Routing, Failover, Budget Caps, Secret Scrubber, Trimmer & SQ
     expect(countRes.statusCode).toBe(200);
     expect(countRes.json().input_tokens).toBeGreaterThan(0);
 
+    // CSV usage export endpoint (metadata only, no secrets/prompts)
+    const csvRes = await app.inject({
+      method: 'GET',
+      url: '/admin/usage.csv',
+      headers: { 'x-tokengate-admin-token': 'secret-session-token' },
+    });
+    expect(csvRes.statusCode).toBe(200);
+    expect(csvRes.headers['content-type']).toContain('text/csv');
+    expect(csvRes.body).toContain('timestamp,request_id,project_tag');
+    expect(csvRes.body).toContain('gpt-4o-mini');
+
+    // Toggle routing rule & model mapping via PATCH
+    const ruleCreate = await app.inject({
+      method: 'POST',
+      url: '/admin/rules',
+      headers: { 'x-tokengate-admin-token': 'secret-session-token' },
+      payload: {
+        name: 'Toggleable rule',
+        priority: 5,
+        enabled: true,
+        targetChain: [{ provider: 'ollama', model: 'qwen2.5-coder:7b' }],
+      },
+    });
+    const ruleId = ruleCreate.json().id as number;
+    const ruleToggle = await app.inject({
+      method: 'PATCH',
+      url: `/admin/rules/${ruleId}`,
+      headers: { 'x-tokengate-admin-token': 'secret-session-token' },
+      payload: { enabled: false },
+    });
+    expect(ruleToggle.statusCode).toBe(200);
+    expect(app.tokengateStore.listRoutingRules().find((r) => r.id === ruleId)?.enabled).toBe(false);
+
     await app.close();
   });
 });

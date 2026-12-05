@@ -35,6 +35,57 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: PipelineContext):
     return { items: ctx.store.listUsageLogs(limit) };
   });
 
+  // CSV export of usage ledger (metadata only, never prompts or secrets)
+  app.get<{ Querystring: { limit?: string } }>('/admin/usage.csv', async (req, reply) => {
+    const limit = Math.min(5000, Math.max(1, Number(req.query.limit) || 1000));
+    const rows = ctx.store.listUsageLogs(limit);
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'timestamp',
+      'request_id',
+      'project_tag',
+      'client_format',
+      'requested_model',
+      'resolved_provider',
+      'resolved_model',
+      'tokens_in',
+      'tokens_out',
+      'tokens_saved_est',
+      'estimated_cost_usd',
+      'latency_ms',
+      'status_code',
+      'failover_count',
+      'was_local_fallback',
+      'error_code',
+    ].join(',');
+    const lines = rows.map((r) =>
+      [
+        r.timestamp ?? '',
+        r.requestId,
+        r.projectTag,
+        r.clientFormat,
+        r.requestedModel,
+        r.resolvedProviderId,
+        r.resolvedModel,
+        r.tokensIn,
+        r.tokensOut,
+        r.tokensSavedEst,
+        r.estimatedCostUsd,
+        r.latencyMs,
+        r.statusCode,
+        r.failoverCount,
+        r.wasLocalFallback ? 1 : 0,
+        r.errorCode ?? '',
+      ]
+        .map(esc)
+        .join(','),
+    );
+    reply
+      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header('Content-Disposition', 'attachment; filename="tokengate-usage.csv"');
+    return reply.send([header, ...lines].join('\n'));
+  });
+
   // Scrubber audit logs (metadata only, never secrets)
   app.get<{ Querystring: { limit?: string } }>('/admin/scrubber-logs', async (req) => {
     const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 100));
@@ -124,6 +175,14 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: PipelineContext):
     return { ok: true };
   });
 
+  app.patch<{ Params: { alias: string }; Body: { enabled: boolean } }>(
+    '/admin/mappings/:alias',
+    async (req) => {
+      ctx.store.toggleModelMapping(req.params.alias, Boolean(req.body.enabled));
+      return { ok: true };
+    },
+  );
+
   // Routing Rules
   app.get('/admin/rules', async () => ({ items: ctx.store.listRoutingRules() }));
 
@@ -136,6 +195,14 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: PipelineContext):
     ctx.store.deleteRoutingRule(Number(req.params.id));
     return { ok: true };
   });
+
+  app.patch<{ Params: { id: string }; Body: { enabled: boolean } }>(
+    '/admin/rules/:id',
+    async (req) => {
+      ctx.store.toggleRoutingRule(Number(req.params.id), Boolean(req.body.enabled));
+      return { ok: true };
+    },
+  );
 
   // Budgets
   app.get('/admin/budgets', async () => {

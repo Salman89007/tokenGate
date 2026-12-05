@@ -65,6 +65,11 @@ export function RoutingRules() {
     await load();
   };
 
+  const toggleRule = async (id: number, enabled: boolean) => {
+    await api.toggleRule(id, enabled);
+    await load();
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -179,8 +184,15 @@ export function RoutingRules() {
             key={r.id}
             className="glass-card flex items-center justify-between rounded-2xl px-5 py-4"
           >
-            <div>
-              <div className="font-medium text-white">{r.name}</div>
+            <div className={r.enabled ? '' : 'opacity-50'}>
+              <div className="flex items-center gap-2 font-medium text-white">
+                <span>{r.name}</span>
+                {!r.enabled && (
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-zinc-400">
+                    Disabled
+                  </span>
+                )}
+              </div>
               <div className="mt-1 flex flex-wrap gap-2 text-xs text-zinc-400">
                 {r.matchModelGlob && (
                   <span className="rounded bg-white/5 px-1.5 py-0.5">model: {r.matchModelGlob}</span>
@@ -204,12 +216,21 @@ export function RoutingRules() {
               </div>
             </div>
             {r.id !== undefined && (
-              <button
-                onClick={() => void removeRule(r.id!)}
-                className="rounded-xl p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={r.enabled}
+                  onChange={(e) => void toggleRule(r.id!, e.target.checked)}
+                  className="h-4 w-4 cursor-pointer accent-zinc-200"
+                  title={r.enabled ? 'Disable rule' : 'Enable rule'}
+                />
+                <button
+                  onClick={() => void removeRule(r.id!)}
+                  className="rounded-xl p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             )}
           </div>
         ))}
