@@ -1,19 +1,21 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod keychain;
+mod sidecar;
 
 use std::sync::Mutex;
 use rand::RngCore;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    Manager, State,
+    Manager, RunEvent, State,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 struct AppState {
     admin_token: String,
     proxy_port: Mutex<u16>,
+    proxy: sidecar::ProxyProcess,
 }
 
 fn generate_session_token() -> String {
@@ -30,6 +32,26 @@ fn get_proxy_connection(state: State<'_, AppState>) -> serde_json::Value {
         "port": port,
         "adminToken": state.admin_token,
     })
+}
+
+#[tauri::command]
+fn restart_proxy(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    port: u16,
+) -> Result<serde_json::Value, String> {
+    if port < 1024 {
+        return Err("Port must be >= 1024".to_string());
+    }
+    {
+        let mut current = state.proxy_port.lock().unwrap();
+        *current = port;
+    }
+    state.proxy.start(&app, port, &state.admin_token)?;
+    Ok(serde_json::json!({
+        "baseUrl": format!("http://127.0.0.1:{}", port),
+        "port": port,
+    }))
 }
 
 #[tauri::command]
@@ -51,7 +73,7 @@ fn get_autostart_enabled(app: tauri::AppHandle) -> Result<bool, String> {
 fn main() {
     let admin_token = generate_session_token();
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
@@ -59,8 +81,14 @@ fn main() {
         .manage(AppState {
             admin_token,
             proxy_port: Mutex::new(4040),
+            proxy: sidecar::ProxyProcess::new(),
         })
         .setup(|app| {
+            // Auto-start local proxy sidecar on 127.0.0.1:4040
+            let state = app.state::<AppState>();
+            let port = *state.proxy_port.lock().unwrap();
+            let _ = state.proxy.start(app.handle(), port, &state.admin_token);
+
             let show = MenuItem::with_id(app, "show", "Open TokenGate", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit TokenGate", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
@@ -76,6 +104,8 @@ fn main() {
                         }
                     }
                     "quit" => {
+                        let state = app.state::<AppState>();
+                        state.proxy.stop();
                         app.exit(0);
                     }
                     _ => {}
@@ -88,9 +118,17 @@ fn main() {
             keychain::get_provider_key,
             keychain::delete_provider_key,
             get_proxy_connection,
+            restart_proxy,
             set_autostart_enabled,
             get_autostart_enabled,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running TokenGate desktop application");
+        .build(tauri::generate_context!())
+        .expect("error while building TokenGate desktop application");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::Exit = event {
+            let state = app_handle.state::<AppState>();
+            state.proxy.stop();
+        }
+    });
 }

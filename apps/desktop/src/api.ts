@@ -79,9 +79,36 @@ export async function initDesktopBridge(): Promise<void> {
     const conn = await invoke<{ baseUrl: string; adminToken: string }>('get_proxy_connection');
     if (conn.baseUrl) proxyBaseUrl = conn.baseUrl;
     if (conn.adminToken) adminToken = conn.adminToken;
+
+    // Wait briefly for the local proxy sidecar to become ready, then hydrate saved OS Keychain keys
+    for (let attempt = 0; attempt < 15; attempt++) {
+      try {
+        await api.health();
+        break;
+      } catch {
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+
+    const cloudProviders: ProviderId[] = ['openai', 'anthropic', 'gemini', 'openrouter'];
+    await Promise.allSettled(
+      cloudProviders.map(async (providerId) => {
+        const key = await invoke<string | null>('get_provider_key', { providerId });
+        if (key) {
+          await api.updateProvider(providerId, { apiKey: key, enabled: true });
+        }
+      }),
+    );
   } catch {
     // Fall back to default localhost:4040
   }
+}
+
+export async function restartProxyOnPort(port: number): Promise<void> {
+  const invoke = getTauriInvoke();
+  if (!invoke) return;
+  const res = await invoke<{ baseUrl: string }>('restart_proxy', { port });
+  if (res.baseUrl) proxyBaseUrl = res.baseUrl;
 }
 
 export async function saveKeyToKeychain(providerId: ProviderId, apiKey: string): Promise<boolean> {

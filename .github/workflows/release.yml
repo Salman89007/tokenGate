@@ -46,6 +46,7 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+      - run: npm run bundle:proxy
 
       - name: Generate platform icons (.ico / .icns) from icon.png
         working-directory: apps/desktop
