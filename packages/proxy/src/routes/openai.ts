@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type {
-  CanonicalUsage,
   OpenAIChatCompletionRequest,
   OpenAIModelObject,
   OpenAIModelsResponse,
@@ -18,6 +17,7 @@ import {
   createOpenAIStreamSerializer,
   openaiRequestToCanonical,
 } from '../translators/openai-wire.js';
+import { pipeStreamToClient } from './stream.js';
 
 export type RouteContext = PipelineContext;
 
@@ -110,41 +110,7 @@ export function registerOpenAIRoutes(app: FastifyInstance, ctx: RouteContext): v
       // Streaming SSE with pre-header failover
       const exec = await executeStreaming(canonicalReq, ctx, abortController.signal);
       const serializer = createOpenAIStreamSerializer(requestId, exec.model);
-
-      reply.raw.writeHead(200, {
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
-        Connection: 'keep-alive',
-        'x-tokengate-provider': exec.provider,
-        'x-tokengate-model': exec.model,
-        'x-tokengate-failovers': String(exec.failoverTrace.length),
-        'x-tokengate-tokens-saved': String(exec.tokensSavedEst),
-        'x-tokengate-redactions': String(exec.scrubberRedactions),
-      });
-
-      const finalUsage: CanonicalUsage = { inputTokens: 0, outputTokens: 0 };
-      const trackAndWrite = (event: Parameters<typeof serializer>[0]) => {
-        if (event.type === 'usage') {
-          finalUsage.inputTokens = event.usage.inputTokens || finalUsage.inputTokens;
-          finalUsage.outputTokens = event.usage.outputTokens || finalUsage.outputTokens;
-        } else if (event.type === 'message_stop' && event.usage) {
-          finalUsage.inputTokens = event.usage.inputTokens || finalUsage.inputTokens;
-          finalUsage.outputTokens = event.usage.outputTokens || finalUsage.outputTokens;
-        }
-        for (const chunk of serializer(event)) {
-          reply.raw.write(chunk);
-        }
-      };
-
-      if (!exec.firstEvent.done) {
-        trackAndWrite(exec.firstEvent.value);
-        for await (const event of exec.stream) {
-          trackAndWrite(event);
-        }
-      }
-
-      exec.finishLogging(finalUsage, 200);
-      reply.raw.end();
+      await pipeStreamToClient(reply, exec, serializer, abortController.signal);
       return reply;
     } catch (err) {
       return sendOpenAIError(reply, err);

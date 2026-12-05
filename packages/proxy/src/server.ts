@@ -7,6 +7,7 @@ import { TokenGateStore } from './db/store.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerAnthropicRoutes } from './routes/anthropic.js';
 import { registerOpenAIRoutes } from './routes/openai.js';
+import { isAllowedHost, isAllowedOrigin } from './security.js';
 
 export interface CreateServerOptions {
   config?: ProxyConfig;
@@ -34,16 +35,31 @@ export function createProxyServer(options: CreateServerOptions = {}): ProxyServe
     { tokengateStore: store },
   );
 
+  // Reject DNS-rebinding (non-local Host) and cross-site browser (non-local Origin) requests
+  app.addHook('onRequest', async (request, reply) => {
+    if (!isAllowedHost(request.headers.host)) {
+      return reply.status(403).send({
+        error: {
+          message:
+            'Forbidden: TokenGate only accepts requests addressed to 127.0.0.1 or localhost (DNS-rebinding protection).',
+          type: 'forbidden_host',
+        },
+      });
+    }
+    if (!isAllowedOrigin(request.headers.origin)) {
+      return reply.status(403).send({
+        error: {
+          message: 'Forbidden: cross-site browser requests to TokenGate are blocked.',
+          type: 'forbidden_origin',
+        },
+      });
+    }
+  });
+
   // Allow local Desktop UI (Tauri webview / Vite dev server) to talk to /admin/*
   app.addHook('onSend', async (request, reply, payload) => {
     const origin = request.headers.origin;
-    if (
-      origin &&
-      (origin.startsWith('http://localhost:') ||
-        origin.startsWith('http://127.0.0.1:') ||
-        origin.startsWith('tauri://') ||
-        origin === 'https://tauri.localhost')
-    ) {
+    if (origin && isAllowedOrigin(origin)) {
       reply.header('Access-Control-Allow-Origin', origin);
       reply.header('Access-Control-Allow-Headers', 'Content-Type, X-TokenGate-Admin-Token, X-TokenGate-Project');
       reply.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');

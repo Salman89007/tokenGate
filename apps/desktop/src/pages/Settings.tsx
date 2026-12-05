@@ -25,6 +25,9 @@ export function Settings() {
   const [pricing, setPricing] = useState<ModelPricingEntry[]>([]);
   const [budgetTag, setBudgetTag] = useState('__global__');
   const [dailyUsd, setDailyUsd] = useState('5.00');
+  const [monthlyUsd, setMonthlyUsd] = useState('');
+  const [dailyTokens, setDailyTokens] = useState('');
+  const [monthlyTokens, setMonthlyTokens] = useState('');
   const [budgetAction, setBudgetAction] = useState<BudgetLimitAction>('local_only');
   const [savedNotice, setSavedNotice] = useState('');
 
@@ -61,6 +64,9 @@ export function Settings() {
     await api.saveBudget({
       projectTag: budgetTag.trim() || '__global__',
       dailyUsdLimit: dailyUsd ? Number(dailyUsd) : null,
+      monthlyUsdLimit: monthlyUsd ? Number(monthlyUsd) : null,
+      dailyTokenLimit: dailyTokens ? Number(dailyTokens) : null,
+      monthlyTokenLimit: monthlyTokens ? Number(monthlyTokens) : null,
       onLimitAction: budgetAction,
       enabled: true,
     });
@@ -170,7 +176,7 @@ export function Settings() {
         <h2 className="text-sm font-semibold tracking-tight text-white">
           Add / Update Budget Circuit Breaker
         </h2>
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <input
             value={budgetTag}
             onChange={(e) => setBudgetTag(e.target.value)}
@@ -182,8 +188,30 @@ export function Settings() {
             step="0.01"
             value={dailyUsd}
             onChange={(e) => setDailyUsd(e.target.value)}
-            placeholder="Daily USD limit"
-            className="glass-input w-36 rounded-xl px-3 py-2 text-sm tabular-nums"
+            placeholder="Daily USD limit (optional)"
+            className="glass-input rounded-xl px-3 py-2 text-sm tabular-nums"
+          />
+          <input
+            type="number"
+            step="0.01"
+            value={monthlyUsd}
+            onChange={(e) => setMonthlyUsd(e.target.value)}
+            placeholder="Monthly USD limit (optional)"
+            className="glass-input rounded-xl px-3 py-2 text-sm tabular-nums"
+          />
+          <input
+            type="number"
+            value={dailyTokens}
+            onChange={(e) => setDailyTokens(e.target.value)}
+            placeholder="Daily token limit (optional)"
+            className="glass-input rounded-xl px-3 py-2 text-sm tabular-nums"
+          />
+          <input
+            type="number"
+            value={monthlyTokens}
+            onChange={(e) => setMonthlyTokens(e.target.value)}
+            placeholder="Monthly token limit (optional)"
+            className="glass-input rounded-xl px-3 py-2 text-sm tabular-nums"
           />
           <select
             value={budgetAction}
@@ -197,13 +225,13 @@ export function Settings() {
               Pause Requests (HTTP 429)
             </option>
           </select>
-          <button
-            type="submit"
-            className="metal-btn rounded-xl px-4 py-2 text-xs font-semibold"
-          >
-            Save Budget
-          </button>
         </div>
+        <button
+          type="submit"
+          className="metal-btn rounded-xl px-4 py-2 text-xs font-semibold"
+        >
+          Save Budget
+        </button>
       </form>
 
       {/* Editable Pricing Table */}

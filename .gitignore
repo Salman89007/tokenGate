@@ -8,3 +8,4 @@ dist/
 .DS_Store
 coverage/
 apps/desktop/src-tauri/resources/proxy.mjs
+apps/desktop/src-tauri/binaries/

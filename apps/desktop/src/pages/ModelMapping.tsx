@@ -8,8 +8,10 @@ const PROVIDERS: ProviderId[] = ['ollama', 'openai', 'anthropic', 'gemini', 'ope
 export function ModelMapping() {
   const [mappings, setMappings] = useState<ModelMappingConfig[]>([]);
   const [alias, setAlias] = useState('');
-  const [provider, setProvider] = useState<ProviderId>('ollama');
-  const [model, setModel] = useState('qwen2.5-coder:7b');
+  const [provider, setProvider] = useState<ProviderId>('gemini');
+  const [model, setModel] = useState('gemini-2.5-flash');
+  const [fallbackProvider, setFallbackProvider] = useState<ProviderId>('ollama');
+  const [fallbackModel, setFallbackModel] = useState('');
 
   const load = async () => {
     const res = await api.mappings();
@@ -26,9 +28,13 @@ export function ModelMapping() {
     await api.saveMapping({
       alias: alias.trim(),
       target: { provider, model: model.trim() },
+      fallbacks: fallbackModel.trim()
+        ? [{ provider: fallbackProvider, model: fallbackModel.trim() }]
+        : [],
       enabled: true,
     });
     setAlias('');
+    setFallbackModel('');
     await load();
   };
 
@@ -43,46 +49,69 @@ export function ModelMapping() {
         <h1 className="metal-text text-2xl font-semibold tracking-tight">Model Mapping</h1>
         <p className="mt-0.5 text-sm text-zinc-400">
           Map aliases like <code className="text-zinc-200">sonnet</code> or{' '}
-          <code className="text-zinc-200">haiku</code> to any cloud or local Ollama model.
+          <code className="text-zinc-200">haiku</code> to any cloud or local Ollama model, with optional failover targets.
         </p>
       </div>
 
       <form
         onSubmit={(e) => void addMapping(e)}
-        className="glass-card flex flex-wrap gap-3 rounded-2xl p-5"
+        className="glass-card grid grid-cols-1 gap-3 rounded-2xl p-5 md:grid-cols-3"
       >
         <input
           value={alias}
           onChange={(e) => setAlias(e.target.value)}
           placeholder="Alias (e.g. sonnet, haiku, claude-3-5-*)"
-          className="glass-input min-w-[200px] flex-1 rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
+          className="glass-input rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
           required
         />
-        <select
-          value={provider}
-          onChange={(e) => setProvider(e.target.value as ProviderId)}
-          className="glass-input rounded-xl px-3 py-2 text-sm"
-        >
-          {PROVIDERS.map((p) => (
-            <option key={p} value={p} className="bg-zinc-900">
-              {p}
-            </option>
-          ))}
-        </select>
-        <input
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          placeholder="Target model (e.g. gemini-2.5-flash)"
-          className="glass-input min-w-[220px] flex-1 rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
-          required
-        />
-        <button
-          type="submit"
-          className="metal-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
-        >
-          <Plus className="h-4 w-4" />
-          Save Mapping
-        </button>
+        <div className="flex gap-2">
+          <select
+            value={provider}
+            onChange={(e) => setProvider(e.target.value as ProviderId)}
+            className="glass-input rounded-xl px-3 py-2 text-sm"
+          >
+            {PROVIDERS.map((p) => (
+              <option key={p} value={p} className="bg-zinc-900">
+                {p}
+              </option>
+            ))}
+          </select>
+          <input
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            placeholder="Primary target model"
+            className="glass-input flex-1 rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
+            required
+          />
+        </div>
+        <div className="flex gap-2">
+          <select
+            value={fallbackProvider}
+            onChange={(e) => setFallbackProvider(e.target.value as ProviderId)}
+            className="glass-input rounded-xl px-3 py-2 text-sm"
+          >
+            {PROVIDERS.map((p) => (
+              <option key={p} value={p} className="bg-zinc-900">
+                {p}
+              </option>
+            ))}
+          </select>
+          <input
+            value={fallbackModel}
+            onChange={(e) => setFallbackModel(e.target.value)}
+            placeholder="Optional fallback model"
+            className="glass-input flex-1 rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
+          />
+        </div>
+        <div className="md:col-span-3">
+          <button
+            type="submit"
+            className="metal-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+          >
+            <Plus className="h-4 w-4" />
+            Save Mapping
+          </button>
+        </div>
       </form>
 
       <div className="space-y-2.5">
@@ -91,7 +120,7 @@ export function ModelMapping() {
             key={m.alias}
             className="glass-card flex items-center justify-between rounded-2xl px-5 py-3.5"
           >
-            <div className="flex items-center gap-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2.5 text-sm">
               <code className="rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-zinc-100">
                 {m.alias}
               </code>
@@ -99,6 +128,14 @@ export function ModelMapping() {
               <span className="font-medium text-white">
                 {m.target.provider}/{m.target.model}
               </span>
+              {m.fallbacks && m.fallbacks.length > 0 && (
+                <>
+                  <ArrowRight className="h-3.5 w-3.5 text-zinc-600" />
+                  <span className="text-xs text-zinc-400">
+                    {m.fallbacks.map((f) => `${f.provider}/${f.model}`).join(' → ')}
+                  </span>
+                </>
+              )}
             </div>
             <button
               onClick={() => void removeMapping(m.alias)}

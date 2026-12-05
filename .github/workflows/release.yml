@@ -62,6 +62,34 @@ jobs:
       - run: npm run build
       - run: npm run bundle:proxy
 
+      # Ship a Node.js runtime with the app so users don't need Node installed.
+      # v22.13+ is required: node:sqlite is available without the --experimental-sqlite flag.
+      - name: Download bundled Node.js runtime (Tauri externalBin)
+        shell: bash
+        run: |
+          NODE_VER=v22.14.0
+          BIN_DIR=apps/desktop/src-tauri/binaries
+          mkdir -p "$BIN_DIR"
+          cd "$BIN_DIR"
+          case "${{ matrix.target }}" in
+            x86_64-pc-windows-msvc)
+              curl -fsSLO "https://nodejs.org/dist/$NODE_VER/node-$NODE_VER-win-x64.zip"
+              unzip -q "node-$NODE_VER-win-x64.zip"
+              mv "node-$NODE_VER-win-x64/node.exe" node-x86_64-pc-windows-msvc.exe ;;
+            aarch64-apple-darwin)
+              curl -fsSL "https://nodejs.org/dist/$NODE_VER/node-$NODE_VER-darwin-arm64.tar.gz" | tar xz
+              mv "node-$NODE_VER-darwin-arm64/bin/node" node-aarch64-apple-darwin ;;
+            x86_64-apple-darwin)
+              curl -fsSL "https://nodejs.org/dist/$NODE_VER/node-$NODE_VER-darwin-x64.tar.gz" | tar xz
+              mv "node-$NODE_VER-darwin-x64/bin/node" node-x86_64-apple-darwin ;;
+            x86_64-unknown-linux-gnu)
+              curl -fsSL "https://nodejs.org/dist/$NODE_VER/node-$NODE_VER-linux-x64.tar.xz" | tar xJ
+              mv "node-$NODE_VER-linux-x64/bin/node" node-x86_64-unknown-linux-gnu ;;
+          esac
+          rm -rf node-v*
+          chmod +x node-* || true
+          ls -la
+
       - name: Generate platform icons (.ico / .icns) from icon.png
         working-directory: apps/desktop
         run: npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png

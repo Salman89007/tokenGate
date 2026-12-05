@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { AnthropicMessagesRequest, CanonicalUsage } from '@tokengate/core';
+import type { AnthropicMessagesRequest } from '@tokengate/core';
 import { ProviderHttpError } from '../adapters/index.js';
 import { BudgetExceededError } from '../pipeline/budget.js';
 import { executeNonStreaming, executeStreaming } from '../pipeline/executor.js';
@@ -10,6 +10,7 @@ import {
   createAnthropicStreamSerializer,
 } from '../translators/anthropic-wire.js';
 import type { RouteContext } from './openai.js';
+import { pipeStreamToClient } from './stream.js';
 
 export function registerAnthropicRoutes(app: FastifyInstance, ctx: RouteContext): void {
   // POST /v1/messages/count_tokens (used by Claude Code & Anthropic SDKs for local token estimates)
@@ -81,43 +82,7 @@ export function registerAnthropicRoutes(app: FastifyInstance, ctx: RouteContext)
       // Streaming SSE with pre-header failover
       const exec = await executeStreaming(canonicalReq, ctx, abortController.signal);
       const serializer = createAnthropicStreamSerializer(requestId, exec.model);
-
-      reply.raw.writeHead(200, {
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
-        Connection: 'keep-alive',
-        'x-tokengate-provider': exec.provider,
-        'x-tokengate-model': exec.model,
-        'x-tokengate-failovers': String(exec.failoverTrace.length),
-        'x-tokengate-tokens-saved': String(exec.tokensSavedEst),
-        'x-tokengate-redactions': String(exec.scrubberRedactions),
-      });
-
-      const finalUsage: CanonicalUsage = { inputTokens: 0, outputTokens: 0 };
-      const trackAndWrite = (event: Parameters<typeof serializer>[0]) => {
-        if (event.type === 'message_start' && event.usage?.inputTokens) {
-          finalUsage.inputTokens = event.usage.inputTokens;
-        } else if (event.type === 'usage') {
-          finalUsage.inputTokens = event.usage.inputTokens || finalUsage.inputTokens;
-          finalUsage.outputTokens = event.usage.outputTokens || finalUsage.outputTokens;
-        } else if (event.type === 'message_stop' && event.usage) {
-          finalUsage.inputTokens = event.usage.inputTokens || finalUsage.inputTokens;
-          finalUsage.outputTokens = event.usage.outputTokens || finalUsage.outputTokens;
-        }
-        for (const chunk of serializer(event)) {
-          reply.raw.write(chunk);
-        }
-      };
-
-      if (!exec.firstEvent.done) {
-        trackAndWrite(exec.firstEvent.value);
-        for await (const event of exec.stream) {
-          trackAndWrite(event);
-        }
-      }
-
-      exec.finishLogging(finalUsage, 200);
-      reply.raw.end();
+      await pipeStreamToClient(reply, exec, serializer, abortController.signal);
       return reply;
     } catch (err) {
       if (err instanceof BudgetExceededError) {

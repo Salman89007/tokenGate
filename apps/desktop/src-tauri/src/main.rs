@@ -4,9 +4,12 @@ mod keychain;
 mod sidecar;
 mod updater;
 
+use std::fs;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use rand::RngCore;
+use serde::{Deserialize, Serialize};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -25,6 +28,43 @@ fn generate_session_token() -> String {
     let mut bytes = [0u8; 24];
     rand::thread_rng().fill_bytes(&mut bytes);
     bytes.iter().map(|b| format!("{:02x}", b)).collect()
+}
+
+/// Desktop-shell preferences that must survive restarts (stored as JSON in the OS app config dir).
+/// Proxy-level settings (guardrails, budgets, rules) live in SQLite instead.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DesktopPrefs {
+    port: Option<u16>,
+    close_to_tray: Option<bool>,
+}
+
+fn prefs_path(app: &tauri::AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_config_dir()
+        .ok()
+        .map(|dir| dir.join("desktop-prefs.json"))
+}
+
+fn load_prefs(app: &tauri::AppHandle) -> DesktopPrefs {
+    prefs_path(app)
+        .and_then(|p| fs::read_to_string(p).ok())
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+fn save_prefs(app: &tauri::AppHandle, state: &AppState) {
+    let Some(path) = prefs_path(app) else { return };
+    if let Some(dir) = path.parent() {
+        let _ = fs::create_dir_all(dir);
+    }
+    let prefs = DesktopPrefs {
+        port: Some(*state.proxy_port.lock().unwrap()),
+        close_to_tray: Some(state.close_to_tray.load(Ordering::Relaxed)),
+    };
+    if let Ok(json) = serde_json::to_string_pretty(&prefs) {
+        let _ = fs::write(path, json);
+    }
 }
 
 #[tauri::command]
@@ -51,6 +91,7 @@ fn restart_proxy(
         *current = port;
     }
     state.proxy.start(&app, port, &state.admin_token)?;
+    save_prefs(&app, &state);
     Ok(serde_json::json!({
         "baseUrl": format!("http://127.0.0.1:{}", port),
         "port": port,
@@ -73,8 +114,9 @@ async fn install_update(
 }
 
 #[tauri::command]
-fn set_close_to_tray(state: State<'_, AppState>, enabled: bool) -> bool {
+fn set_close_to_tray(app: tauri::AppHandle, state: State<'_, AppState>, enabled: bool) -> bool {
     state.close_to_tray.store(enabled, Ordering::Relaxed);
+    save_prefs(&app, &state);
     enabled
 }
 
@@ -123,8 +165,15 @@ fn main() {
             }
         })
         .setup(|app| {
-            // Auto-start local proxy sidecar on 127.0.0.1:4040
+            // Restore saved prefs, then auto-start the local proxy sidecar on 127.0.0.1
+            let prefs = load_prefs(app.handle());
             let state = app.state::<AppState>();
+            if let Some(saved_port) = prefs.port.filter(|p| *p >= 1024) {
+                *state.proxy_port.lock().unwrap() = saved_port;
+            }
+            if let Some(tray) = prefs.close_to_tray {
+                state.close_to_tray.store(tray, Ordering::Relaxed);
+            }
             let port = *state.proxy_port.lock().unwrap();
             let _ = state.proxy.start(app.handle(), port, &state.admin_token);
 
@@ -134,7 +183,7 @@ fn main() {
 
             let _tray = TrayIconBuilder::new()
                 .menu(&menu)
-                .tooltip("TokenGate — Local AI Gateway (127.0.0.1:4040)")
+                .tooltip(format!("TokenGate — Local AI Gateway (127.0.0.1:{port})"))
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => {
                         if let Some(window) = app.get_webview_window("main") {
