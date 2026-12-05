@@ -40,30 +40,31 @@ export function ModelMapping() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Model Mapping</h1>
-        <p className="text-sm text-slate-400">
-          Map aliases like <code>sonnet</code> or <code>haiku</code> to any cloud or local Ollama model.
+        <h1 className="metal-text text-2xl font-semibold tracking-tight">Model Mapping</h1>
+        <p className="mt-0.5 text-sm text-zinc-400">
+          Map aliases like <code className="text-zinc-200">sonnet</code> or{' '}
+          <code className="text-zinc-200">haiku</code> to any cloud or local Ollama model.
         </p>
       </div>
 
       <form
         onSubmit={(e) => void addMapping(e)}
-        className="flex flex-wrap gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4"
+        className="glass-card flex flex-wrap gap-3 rounded-2xl p-5"
       >
         <input
           value={alias}
           onChange={(e) => setAlias(e.target.value)}
           placeholder="Alias (e.g. sonnet, haiku, claude-3-5-*)"
-          className="min-w-[200px] flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="glass-input min-w-[200px] flex-1 rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
           required
         />
         <select
           value={provider}
           onChange={(e) => setProvider(e.target.value as ProviderId)}
-          className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="glass-input rounded-xl px-3 py-2 text-sm"
         >
           {PROVIDERS.map((p) => (
-            <option key={p} value={p}>
+            <option key={p} value={p} className="bg-zinc-900">
               {p}
             </option>
           ))}
@@ -72,34 +73,36 @@ export function ModelMapping() {
           value={model}
           onChange={(e) => setModel(e.target.value)}
           placeholder="Target model (e.g. gemini-2.5-flash)"
-          className="min-w-[220px] flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="glass-input min-w-[220px] flex-1 rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
           required
         />
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
+          className="metal-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
         >
           <Plus className="h-4 w-4" />
           Save Mapping
         </button>
       </form>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {mappings.map((m) => (
           <div
             key={m.alias}
-            className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3"
+            className="glass-card flex items-center justify-between rounded-2xl px-5 py-3.5"
           >
             <div className="flex items-center gap-3 text-sm">
-              <code className="rounded bg-slate-800 px-2 py-0.5 text-emerald-300">{m.alias}</code>
-              <ArrowRight className="h-4 w-4 text-slate-500" />
+              <code className="rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-zinc-100">
+                {m.alias}
+              </code>
+              <ArrowRight className="h-4 w-4 text-zinc-500" />
               <span className="font-medium text-white">
                 {m.target.provider}/{m.target.model}
               </span>
             </div>
             <button
               onClick={() => void removeMapping(m.alias)}
-              className="rounded-lg p-2 text-slate-400 hover:bg-rose-500/10 hover:text-rose-400"
+              className="rounded-xl p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"
             >
               <Trash2 className="h-4 w-4" />
             </button>

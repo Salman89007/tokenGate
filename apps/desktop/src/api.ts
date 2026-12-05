@@ -39,6 +39,17 @@ export interface DashboardSummary {
   }>;
 }
 
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  releaseNotes: string;
+  releaseUrl: string;
+  assetName?: string | null;
+  downloadUrl?: string | null;
+  checksumsUrl?: string | null;
+}
+
 export interface DailyTimeseriesPoint {
   day: string;
   requests: number;
@@ -110,6 +121,22 @@ export async function initDesktopBridge(): Promise<void> {
   } catch {
     // Fall back to default localhost:4040
   }
+}
+
+export async function checkForUpdate(): Promise<UpdateInfo | null> {
+  const invoke = getTauriInvoke();
+  if (!invoke) return null;
+  return invoke<UpdateInfo>('check_for_update');
+}
+
+export async function installUpdate(info: UpdateInfo): Promise<void> {
+  const invoke = getTauriInvoke();
+  if (!invoke || !info.downloadUrl || !info.assetName) return;
+  await invoke('install_update', {
+    downloadUrl: info.downloadUrl,
+    assetName: info.assetName,
+    checksumsUrl: info.checksumsUrl ?? null,
+  });
 }
 
 export async function restartProxyOnPort(port: number): Promise<void> {

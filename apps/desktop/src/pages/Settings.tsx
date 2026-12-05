@@ -88,44 +88,44 @@ export function Settings() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Settings</h1>
-          <p className="text-sm text-slate-400">
-            Gateway port, autostart, guardrails, budget caps, and editable pricing table.
+          <h1 className="metal-text text-2xl font-semibold tracking-tight">Settings</h1>
+          <p className="mt-0.5 text-sm text-zinc-400">
+            Gateway port, autostart, tray mode, guardrails, budget caps, and editable pricing table.
           </p>
         </div>
         {savedNotice && (
-          <span className="rounded-lg bg-emerald-500/15 px-3 py-1 text-xs text-emerald-300">
+          <span className="rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300">
             {savedNotice}
           </span>
         )}
       </div>
 
       {/* General & Guardrails */}
-      <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-        <h2 className="text-sm font-semibold text-white">Gateway & Guardrails</h2>
+      <div className="glass-card space-y-4 rounded-2xl p-5">
+        <h2 className="text-sm font-semibold tracking-tight text-white">Gateway &amp; Guardrails</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
+          <label className="flex flex-col gap-1.5 text-xs text-zinc-400">
             Local Port (127.0.0.1)
             <input
               type="number"
               value={port}
               onChange={(e) => setPort(Number(e.target.value))}
-              className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="glass-input rounded-xl px-3 py-2 text-sm tabular-nums"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
+          <label className="flex flex-col gap-1.5 text-xs text-zinc-400">
             Default Ollama Fallback Model
             <input
               value={guardrails.defaultOllamaModel}
               onChange={(e) =>
                 setGuardrails((g) => ({ ...g, defaultOllamaModel: e.target.value }))
               }
-              className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="glass-input rounded-xl px-3 py-2 text-sm"
             />
           </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <Toggle
             label="Secret Scrubber (redact keys before cloud calls)"
             checked={guardrails.scrubberEnabled}
@@ -147,7 +147,7 @@ export function Settings() {
             onChange={setAutostart}
           />
           <Toggle
-            label="Keep running in System Tray"
+            label="Keep running in System Tray on close"
             checked={trayEnabled}
             onChange={setTrayEnabled}
           />
@@ -155,7 +155,7 @@ export function Settings() {
 
         <button
           onClick={() => void saveGuardrails()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-500"
+          className="metal-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
         >
           <Save className="h-3.5 w-3.5" />
           Save Settings
@@ -165,15 +165,17 @@ export function Settings() {
       {/* Budget Cap Form */}
       <form
         onSubmit={(e) => void saveBudget(e)}
-        className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4"
+        className="glass-card space-y-3 rounded-2xl p-5"
       >
-        <h2 className="text-sm font-semibold text-white">Add / Update Budget Circuit Breaker</h2>
+        <h2 className="text-sm font-semibold tracking-tight text-white">
+          Add / Update Budget Circuit Breaker
+        </h2>
         <div className="flex flex-wrap gap-3">
           <input
             value={budgetTag}
             onChange={(e) => setBudgetTag(e.target.value)}
             placeholder="Project tag (__global__ for all)"
-            className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            className="glass-input rounded-xl px-3 py-2 text-sm"
           />
           <input
             type="number"
@@ -181,19 +183,23 @@ export function Settings() {
             value={dailyUsd}
             onChange={(e) => setDailyUsd(e.target.value)}
             placeholder="Daily USD limit"
-            className="w-36 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            className="glass-input w-36 rounded-xl px-3 py-2 text-sm tabular-nums"
           />
           <select
             value={budgetAction}
             onChange={(e) => setBudgetAction(e.target.value as BudgetLimitAction)}
-            className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            className="glass-input rounded-xl px-3 py-2 text-sm"
           >
-            <option value="local_only">Switch to Local-Only (Ollama)</option>
-            <option value="pause">Pause Requests (HTTP 429)</option>
+            <option value="local_only" className="bg-zinc-900">
+              Switch to Local-Only (Ollama)
+            </option>
+            <option value="pause" className="bg-zinc-900">
+              Pause Requests (HTTP 429)
+            </option>
           </select>
           <button
             type="submit"
-            className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-medium text-white hover:bg-sky-500"
+            className="metal-btn rounded-xl px-4 py-2 text-xs font-semibold"
           >
             Save Budget
           </button>
@@ -201,32 +207,32 @@ export function Settings() {
       </form>
 
       {/* Editable Pricing Table */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-        <h2 className="mb-3 text-sm font-semibold text-white">
+      <div className="glass-card rounded-2xl p-5">
+        <h2 className="mb-3.5 text-sm font-semibold tracking-tight text-white">
           Editable Model Pricing Table (USD / 1M tokens)
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800 text-slate-400">
+            <thead className="border-b border-white/10 text-zinc-400">
               <tr>
-                <th className="pb-2">Provider</th>
-                <th className="pb-2">Model Pattern</th>
-                <th className="pb-2">Input ($/1M)</th>
-                <th className="pb-2">Output ($/1M)</th>
+                <th className="pb-2.5 font-medium">Provider</th>
+                <th className="pb-2.5 font-medium">Model Pattern</th>
+                <th className="pb-2.5 font-medium">Input ($/1M)</th>
+                <th className="pb-2.5 font-medium">Output ($/1M)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-white/[0.06] tabular-nums">
               {pricing.map((row) => (
                 <tr key={`${row.providerId}:${row.modelPattern}`}>
-                  <td className="py-2 capitalize text-slate-300">{row.providerId}</td>
-                  <td className="py-2 font-mono text-slate-200">{row.modelPattern}</td>
+                  <td className="py-2 capitalize text-zinc-300">{row.providerId}</td>
+                  <td className="py-2 font-mono text-zinc-200">{row.modelPattern}</td>
                   <td className="py-1.5">
                     <input
                       type="number"
                       step="0.01"
                       defaultValue={row.inputCostPer1mUsd}
                       onBlur={(e) => void updatePriceRow(row, 'input', e.target.value)}
-                      className="w-24 rounded border border-slate-800 bg-slate-950 px-2 py-1 text-slate-100"
+                      className="glass-input w-24 rounded-lg px-2 py-1 text-zinc-100"
                     />
                   </td>
                   <td className="py-1.5">
@@ -235,7 +241,7 @@ export function Settings() {
                       step="0.01"
                       defaultValue={row.outputCostPer1mUsd}
                       onBlur={(e) => void updatePriceRow(row, 'output', e.target.value)}
-                      className="w-24 rounded border border-slate-800 bg-slate-950 px-2 py-1 text-slate-100"
+                      className="glass-input w-24 rounded-lg px-2 py-1 text-zinc-100"
                     />
                   </td>
                 </tr>
@@ -258,13 +264,13 @@ function Toggle({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200">
+    <label className="glass-inset flex cursor-pointer items-center justify-between rounded-xl px-3.5 py-2.5 text-xs text-zinc-200 hover:border-white/15">
       <span>{label}</span>
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 accent-emerald-500"
+        className="h-4 w-4 accent-zinc-200"
       />
     </label>
   );

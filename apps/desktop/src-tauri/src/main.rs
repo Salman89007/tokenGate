@@ -2,6 +2,7 @@
 
 mod keychain;
 mod sidecar;
+mod updater;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -54,6 +55,21 @@ fn restart_proxy(
         "baseUrl": format!("http://127.0.0.1:{}", port),
         "port": port,
     }))
+}
+
+#[tauri::command]
+async fn install_update(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    download_url: String,
+    asset_name: String,
+    checksums_url: Option<String>,
+) -> Result<(), String> {
+    let path = updater::download_and_verify(&download_url, &asset_name, checksums_url.as_deref()).await?;
+    state.proxy.stop();
+    updater::launch_installer(&path)?;
+    app.exit(0);
+    Ok(())
 }
 
 #[tauri::command]
@@ -142,6 +158,8 @@ fn main() {
             keychain::delete_provider_key,
             get_proxy_connection,
             restart_proxy,
+            updater::check_for_update,
+            install_update,
             set_close_to_tray,
             get_close_to_tray,
             set_autostart_enabled,

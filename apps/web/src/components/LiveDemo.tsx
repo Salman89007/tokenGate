@@ -30,77 +30,78 @@ export function LiveDemo() {
   }, [input, enableTrim]);
 
   return (
-    <section id="demo" className="mx-auto max-w-6xl px-6 py-16">
+    <section id="demo" className="mx-auto max-w-6xl px-6 py-20">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-            <Sparkles className="h-3.5 w-3.5" /> 100% In-Browser Demo
+          <span className="metal-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-zinc-200">
+            <Sparkles className="h-3.5 w-3.5 text-zinc-300" /> 100% In-Browser Demo
           </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-white">
+          <h2 className="metal-text mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
             Try the Secret Scrubber &amp; Token Trimmer
           </h2>
-          <p className="mt-2 text-sm text-slate-400">
-            Runs locally in your browser using <code>@tokengate/core</code>. Nothing is sent over the network.
+          <p className="mt-2 text-sm text-zinc-400">
+            Runs locally in your browser using <code className="text-zinc-200">@tokengate/core</code>.
+            Nothing leaves this tab.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+          <label className="glass-btn flex cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-zinc-200">
             <input
               type="checkbox"
               checked={enableTrim}
               onChange={(e) => setEnableTrim(e.target.checked)}
-              className="accent-emerald-500"
+              className="accent-zinc-200"
             />
             Light token trimming
           </label>
           <button
             onClick={() => setInput(SAMPLE_PROMPT)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+            className="glass-btn rounded-xl px-3.5 py-1.5 text-xs font-medium"
           >
             Reset Sample
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <label className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="glass-card flex flex-col rounded-2xl p-5">
+          <label className="mb-2.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-400">
             Raw Prompt (Paste anything)
           </label>
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
             rows={12}
-            className="w-full flex-1 rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+            className="glass-inset w-full flex-1 rounded-xl p-3.5 font-mono text-xs text-zinc-200 focus:border-white/30 focus:outline-none"
           />
         </div>
 
-        <div className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+        <div className="glass-card flex flex-col rounded-2xl p-5">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-200">
               Safe Outbound Payload
             </span>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="rounded bg-rose-500/15 px-2 py-0.5 text-rose-300">
+            <div className="flex items-center gap-2 tabular-nums text-xs">
+              <span className="rounded-lg border border-rose-400/25 bg-rose-400/10 px-2 py-0.5 text-rose-300">
                 {result.scrubbed.totalRedactions} secrets redacted
               </span>
-              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+              <span className="rounded-lg border border-white/15 bg-white/[0.08] px-2 py-0.5 text-zinc-200">
                 ~{result.trimmed.tokensSavedEst} tokens saved
               </span>
             </div>
           </div>
 
-          <pre className="flex-1 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-emerald-200">
+          <pre className="glass-inset flex-1 overflow-auto whitespace-pre-wrap rounded-xl p-3.5 font-mono text-xs text-zinc-200">
             {result.trimmed.text}
           </pre>
 
           {result.scrubbed.findings.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3.5 flex flex-wrap gap-2">
               {result.scrubbed.findings.map((f) => (
                 <span
                   key={f.ruleId}
-                  className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-200"
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-400/25 bg-rose-400/10 px-2.5 py-1 text-[11px] text-rose-200"
                 >
                   <ShieldAlert className="h-3 w-3" />
                   {f.label} × {f.count}

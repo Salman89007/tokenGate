@@ -50,50 +50,50 @@ export function RoutingRules() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Routing Rules</h1>
-        <p className="text-sm text-slate-400">
+        <h1 className="metal-text text-2xl font-semibold tracking-tight">Routing Rules</h1>
+        <p className="mt-0.5 text-sm text-zinc-400">
           Deterministic rules evaluated in priority order. First match wins; auto-failover ends at Ollama.
         </p>
       </div>
 
       <form
         onSubmit={(e) => void addRule(e)}
-        className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 md:grid-cols-3"
+        className="glass-card grid grid-cols-1 gap-3 rounded-2xl p-5 md:grid-cols-3"
       >
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Rule name (e.g. Long prompts -> Gemini)"
-          className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="glass-input rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
           required
         />
         <input
           value={matchModelGlob}
           onChange={(e) => setMatchModelGlob(e.target.value)}
           placeholder="Model glob (optional, e.g. claude-*)"
-          className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="glass-input rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
         />
         <input
           value={matchProjectTag}
           onChange={(e) => setMatchProjectTag(e.target.value)}
           placeholder="Project tag (optional, e.g. thesis)"
-          className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="glass-input rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
         />
         <input
           type="number"
           value={minPromptChars}
           onChange={(e) => setMinPromptChars(e.target.value)}
           placeholder="Min prompt chars (optional)"
-          className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="glass-input rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
         />
         <div className="flex gap-2">
           <select
             value={targetProvider}
             onChange={(e) => setTargetProvider(e.target.value as ProviderId)}
-            className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            className="glass-input rounded-xl px-3 py-2 text-sm"
           >
             {PROVIDERS.map((p) => (
-              <option key={p} value={p}>
+              <option key={p} value={p} className="bg-zinc-900">
                 {p}
               </option>
             ))}
@@ -102,32 +102,38 @@ export function RoutingRules() {
             value={targetModel}
             onChange={(e) => setTargetModel(e.target.value)}
             placeholder="Target model"
-            className="flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            className="glass-input flex-1 rounded-xl px-3 py-2 text-sm placeholder:text-zinc-600"
             required
           />
         </div>
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
+          className="metal-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
         >
           <Plus className="h-4 w-4" />
           Add Rule
         </button>
       </form>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {rules.map((r) => (
           <div
             key={r.id}
-            className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 p-4"
+            className="glass-card flex items-center justify-between rounded-2xl px-5 py-4"
           >
             <div>
               <div className="font-medium text-white">{r.name}</div>
-              <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-400">
-                {r.matchModelGlob && <span>model: {r.matchModelGlob}</span>}
-                {r.matchProjectTag && <span>project: {r.matchProjectTag}</span>}
-                {r.minPromptChars && <span>minChars: {r.minPromptChars}</span>}
-                <span className="text-emerald-400">
+              <div className="mt-1 flex flex-wrap gap-2 text-xs text-zinc-400">
+                {r.matchModelGlob && (
+                  <span className="rounded bg-white/5 px-1.5 py-0.5">model: {r.matchModelGlob}</span>
+                )}
+                {r.matchProjectTag && (
+                  <span className="rounded bg-white/5 px-1.5 py-0.5">project: {r.matchProjectTag}</span>
+                )}
+                {r.minPromptChars && (
+                  <span className="rounded bg-white/5 px-1.5 py-0.5">minChars: {r.minPromptChars}</span>
+                )}
+                <span className="font-medium text-zinc-200">
                   → {r.targetChain.map((t) => `${t.provider}/${t.model}`).join(' → ')}
                 </span>
               </div>
@@ -135,7 +141,7 @@ export function RoutingRules() {
             {r.id !== undefined && (
               <button
                 onClick={() => void removeRule(r.id!)}
-                className="rounded-lg p-2 text-slate-400 hover:bg-rose-500/10 hover:text-rose-400"
+                className="rounded-xl p-2 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -143,7 +149,7 @@ export function RoutingRules() {
           </div>
         ))}
         {rules.length === 0 && (
-          <p className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-500">
+          <p className="glass-inset rounded-2xl p-8 text-center text-sm text-zinc-500">
             No custom routing rules yet. Requests currently use Model Mappings.
           </p>
         )}

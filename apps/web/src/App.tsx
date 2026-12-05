@@ -68,33 +68,33 @@ export function App() {
     primaryAsset?.browser_download_url ?? `https://github.com/${REPO}/releases`;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      {/* Header */}
-      <header className="border-b border-slate-900 bg-slate-950/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+    <div className="min-h-screen text-zinc-100">
+      {/* Frosted Glass Sticky Header */}
+      <header className="glass-nav sticky top-0 z-30">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
-              <Shield className="h-4 w-4" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-gradient-to-b from-zinc-700/80 to-zinc-900 shadow-inner">
+              <Shield className="h-4 w-4 text-zinc-100" />
             </div>
-            <span className="font-semibold tracking-tight text-white">TokenGate</span>
+            <span className="metal-text font-semibold tracking-tight">TokenGate</span>
           </div>
-          <nav className="flex items-center gap-6 text-sm text-slate-400">
-            <a href="#features" className="hover:text-white">
+          <nav className="flex items-center gap-6 text-sm text-zinc-400">
+            <a href="#features" className="transition-colors hover:text-white">
               Features
             </a>
-            <a href="#demo" className="hover:text-white">
+            <a href="#demo" className="transition-colors hover:text-white">
               Live Demo
             </a>
-            <a href="#setup" className="hover:text-white">
+            <a href="#setup" className="transition-colors hover:text-white">
               Setup
             </a>
             <a
               href={`https://github.com/${REPO}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-slate-200 hover:bg-slate-800"
+              className="glass-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium text-zinc-100"
             >
-              <Github className="h-4 w-4" />
+              <Github className="h-3.5 w-3.5" />
               GitHub
             </a>
           </nav>
@@ -102,48 +102,49 @@ export function App() {
       </header>
 
       {/* Hero */}
-      <section className="mx-auto max-w-6xl px-6 pb-16 pt-20 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">
+      <section className="mx-auto max-w-6xl px-6 pb-20 pt-24 text-center">
+        <div className="metal-pill inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs text-zinc-200">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
           <span>{release ? `Latest: ${release.tag_name}` : 'Open Source · MIT License'}</span>
-          <span>·</span>
+          <span className="text-zinc-500">·</span>
           <span>100% Local on 127.0.0.1</span>
-          <span>·</span>
+          <span className="text-zinc-500">·</span>
           <span>$0/month</span>
         </div>
 
-        <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-tight text-white sm:text-6xl">
-          One local AI gateway for{' '}
-          <span className="bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
-            every coding tool
-          </span>
+        <h1 className="metal-text mx-auto mt-7 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl sm:leading-[1.08]">
+          One local AI gateway for every coding tool.
         </h1>
 
-        <p className="mx-auto mt-5 max-w-2xl text-base text-slate-400 sm:text-lg">
-          Sit TokenGate on <code className="text-emerald-300">127.0.0.1</code> between Claude Code,
+        <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+          Sit TokenGate on <code className="text-zinc-200">127.0.0.1</code> between Claude Code,
           Cursor, or VS Code and your providers. Route across Ollama, OpenAI, Anthropic, Gemini, and
-          OpenRouter with auto-failover, budget caps, and on-device secret scrubbing.
+          OpenRouter with auto-failover, budget caps, auto-updates, and on-device secret scrubbing.
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
           <a
             href={downloadHref}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 hover:bg-emerald-500"
+            className="metal-btn inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
           >
             <Download className="h-4 w-4" />
             Download for {OS_LABELS[os]}
           </a>
           <a
             href="#demo"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-6 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800"
+            className="glass-btn inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-medium"
           >
             Try Scrubber Demo
             <ArrowRight className="h-4 w-4" />
           </a>
         </div>
 
-        <p className="mt-4 text-xs text-slate-500">
+        <p className="mt-5 text-xs text-zinc-500">
           All platforms:{' '}
-          <a href={`https://github.com/${REPO}/releases`} className="underline hover:text-slate-300">
+          <a
+            href={`https://github.com/${REPO}/releases`}
+            className="text-zinc-400 underline decoration-zinc-700 underline-offset-4 hover:text-zinc-200"
+          >
             Windows (.msi/.exe) · macOS (.dmg) · Linux (.AppImage/.deb) + SHA-256 checksums
           </a>
         </p>
@@ -153,34 +154,34 @@ export function App() {
       <section id="features" className="mx-auto max-w-6xl px-6 py-16">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <FeatureCard
-            icon={<Terminal className="h-5 w-5 text-emerald-400" />}
+            icon={<Terminal className="h-5 w-5 text-zinc-200" />}
             title="OpenAI & Anthropic Native"
-            desc="Speaks both /v1/chat/completions and /v1/messages (streaming + tool use), so Claude Code works with one env var."
+            desc="Speaks both /v1/chat/completions and /v1/messages (streaming + tool use + count_tokens), so Claude Code works with one env var."
           />
           <FeatureCard
-            icon={<RefreshCw className="h-5 w-5 text-sky-400" />}
+            icon={<RefreshCw className="h-5 w-5 text-zinc-200" />}
             title="Auto-Failover to Ollama"
             desc="Hit a 429 rate limit or 5xx outage? TokenGate automatically rolls to the next provider and ends at local Ollama."
           />
           <FeatureCard
-            icon={<DollarSign className="h-5 w-5 text-amber-400" />}
+            icon={<DollarSign className="h-5 w-5 text-zinc-200" />}
             title="Budget Circuit Breaker"
             desc="Set daily or monthly token and USD caps per project. At the limit, pause requests or switch to local-only Ollama."
           />
           <FeatureCard
-            icon={<Lock className="h-5 w-5 text-rose-400" />}
+            icon={<Lock className="h-5 w-5 text-zinc-200" />}
             title="On-Device Secret Scrubber"
             desc="Detects and redacts API keys, PEM private keys, .env secrets, and passwords before prompts leave your machine."
           />
           <FeatureCard
-            icon={<GitBranch className="h-5 w-5 text-violet-400" />}
+            icon={<GitBranch className="h-5 w-5 text-zinc-200" />}
             title="Rule-Based Routing & Aliases"
             desc="Map sonnet -> gemini or haiku -> ollama/qwen, or route by prompt length, header, and project tag."
           />
           <FeatureCard
-            icon={<Cpu className="h-5 w-5 text-teal-400" />}
-            title="Zero Telemetry, $0 Forever"
-            desc="BYOK stored in your OS Keychain, SQLite usage logs on your disk, zero cloud servers, MIT licensed."
+            icon={<Cpu className="h-5 w-5 text-zinc-200" />}
+            title="In-App Auto-Updates, $0 Forever"
+            desc="Built-in SHA-256 verified updates, OS Keychain key storage, local SQLite logs, zero cloud servers, MIT licensed."
           />
         </div>
       </section>
@@ -190,7 +191,7 @@ export function App() {
 
       {/* Setup Guide */}
       <section id="setup" className="mx-auto max-w-6xl px-6 py-16">
-        <h2 className="text-3xl font-bold tracking-tight text-white">60-Second Setup</h2>
+        <h2 className="metal-text text-3xl font-semibold tracking-tight">60-Second Setup</h2>
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           <CodeCard
             title="1. Point Claude Code at TokenGate"
@@ -203,26 +204,26 @@ export function App() {
         </div>
 
         {release && (
-          <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+          <div className="glass-card mt-8 rounded-2xl p-5">
             <h3 className="text-sm font-semibold text-white">
               Latest Release Notes ({release.tag_name})
             </h3>
-            <pre className="mt-2 whitespace-pre-wrap font-sans text-xs text-slate-400">
+            <pre className="mt-2.5 whitespace-pre-wrap font-sans text-xs leading-relaxed text-zinc-400">
               {release.body}
             </pre>
           </div>
         )}
 
-        <div className="mt-6 rounded-xl border border-slate-800 bg-slate-900/40 p-4 text-xs text-slate-400">
-          <strong className="text-slate-200">Unsigned Free Installers:</strong> Because TokenGate is
+        <div className="glass-inset mt-6 rounded-2xl p-4 text-xs text-zinc-400">
+          <strong className="text-zinc-200">Unsigned Free Installers:</strong> Because TokenGate is
           free open-source software without paid signing certificates, macOS users can run{' '}
-          <code className="text-emerald-300">xattr -cr /Applications/TokenGate.app</code> on first
+          <code className="text-zinc-200">xattr -cr /Applications/TokenGate.app</code> on first
           launch, and Windows users can click <em>More info → Run anyway</em> after verifying{' '}
           <code>SHA256SUMS.txt</code>.
         </div>
       </section>
 
-      <footer className="border-t border-slate-900 py-8 text-center text-xs text-slate-500">
+      <footer className="border-t border-white/[0.07] py-10 text-center text-xs text-zinc-500">
         TokenGate · MIT License · 100% Local AI Gateway
       </footer>
     </div>
@@ -239,19 +240,21 @@ function FeatureCard({
   desc: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-      <div className="mb-3 inline-flex rounded-lg bg-slate-950 p-2">{icon}</div>
-      <h3 className="font-semibold text-white">{title}</h3>
-      <p className="mt-1.5 text-sm text-slate-400">{desc}</p>
+    <div className="glass-card glass-card-hover rounded-2xl p-6">
+      <div className="mb-4 inline-flex rounded-xl border border-white/12 bg-gradient-to-b from-white/10 to-white/[0.03] p-2.5 shadow-inner">
+        {icon}
+      </div>
+      <h3 className="font-semibold tracking-tight text-white">{title}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-zinc-400">{desc}</p>
     </div>
   );
 }
 
 function CodeCard({ title, code }: { title: string; code: string }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-      <div className="mb-2 text-xs font-semibold text-slate-300">{title}</div>
-      <pre className="overflow-x-auto rounded-lg bg-slate-950 p-3 font-mono text-xs text-emerald-300">
+    <div className="glass-card rounded-2xl p-5">
+      <div className="mb-2.5 text-xs font-semibold text-zinc-300">{title}</div>
+      <pre className="glass-inset overflow-x-auto rounded-xl p-3.5 font-mono text-xs text-zinc-200">
         {code}
       </pre>
     </div>

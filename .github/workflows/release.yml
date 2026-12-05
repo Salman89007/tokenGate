@@ -44,6 +44,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsecret-1-dev
 
+      - name: Sync version from git tag
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node -e "
+            const fs = require('fs');
+            const conf = JSON.parse(fs.readFileSync('apps/desktop/src-tauri/tauri.conf.json', 'utf8'));
+            conf.version = '$VER';
+            fs.writeFileSync('apps/desktop/src-tauri/tauri.conf.json', JSON.stringify(conf, null, 2));
+            let cargo = fs.readFileSync('apps/desktop/src-tauri/Cargo.toml', 'utf8');
+            cargo = cargo.replace(/^version = \".*\"/m, 'version = \"$VER\"');
+            fs.writeFileSync('apps/desktop/src-tauri/Cargo.toml', cargo);
+          "
+
       - run: npm ci
       - run: npm run build
       - run: npm run bundle:proxy

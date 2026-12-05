@@ -57,8 +57,8 @@ export function Providers() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Providers (BYOK)</h1>
-        <p className="text-sm text-slate-400">
+        <h1 className="metal-text text-2xl font-semibold tracking-tight">Providers (BYOK)</h1>
+        <p className="mt-0.5 text-sm text-zinc-400">
           {isTauriRuntime()
             ? 'API keys are stored securely in your OS Keychain and never written to SQLite.'
             : 'Running in browser dev mode — keys stay in proxy memory only and are never written to SQLite.'}
@@ -69,46 +69,43 @@ export function Providers() {
         {providers.map((p) => {
           const test = testResults[p.id];
           return (
-            <div
-              key={p.id}
-              className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"
-            >
+            <div key={p.id} className="glass-card rounded-2xl p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div
                     className={`h-2.5 w-2.5 rounded-full ${
-                      p.configured && p.enabled ? 'bg-emerald-400' : 'bg-slate-600'
+                      p.configured && p.enabled
+                        ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]'
+                        : 'bg-zinc-600'
                     }`}
                   />
                   <div>
                     <div className="font-medium text-white">{p.name}</div>
-                    <div className="text-xs text-slate-400">{p.baseUrl}</div>
+                    <div className="text-xs text-zinc-400">{p.baseUrl}</div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => void testConnection(p.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
-                  >
-                    <PlugZap className="h-3.5 w-3.5 text-emerald-400" />
-                    Test Connection
-                  </button>
-                </div>
+                <button
+                  onClick={() => void testConnection(p.id)}
+                  className="glass-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium"
+                >
+                  <PlugZap className="h-3.5 w-3.5 text-zinc-200" />
+                  Test Connection
+                </button>
               </div>
 
               {p.isLocal && (
-                <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-400">
+                <div className="glass-inset mt-3.5 rounded-xl px-3.5 py-2.5 text-xs text-zinc-400">
                   Local fallback provider ($0). Install a fast coding model with{' '}
-                  <code className="text-emerald-300">ollama pull qwen2.5-coder:7b</code> and click{' '}
-                  <strong>Test Connection</strong>.
+                  <code className="text-zinc-200">ollama pull qwen2.5-coder:7b</code> and click{' '}
+                  <strong className="text-zinc-200">Test Connection</strong>.
                 </div>
               )}
 
               {!p.isLocal && (
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <div className="relative flex-1">
-                    <KeyRound className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                    <KeyRound className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
                     <input
                       type="password"
                       value={keyInputs[p.id] ?? ''}
@@ -118,19 +115,19 @@ export function Providers() {
                       placeholder={
                         p.configured ? 'Key saved (paste new key to replace)' : `Enter ${p.name} API key`
                       }
-                      className="w-full rounded-lg border border-slate-800 bg-slate-950 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+                      className="glass-input w-full rounded-xl py-2 pl-9 pr-3 text-sm placeholder:text-zinc-600"
                     />
                   </div>
                   <button
                     onClick={() => void saveKey(p.id)}
-                    className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-500"
+                    className="metal-btn rounded-xl px-4 py-2 text-xs font-semibold"
                   >
                     Save Key
                   </button>
                   {p.configured && (
                     <button
                       onClick={() => void removeKey(p.id)}
-                      className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20"
+                      className="rounded-xl border border-rose-400/25 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20"
                       title="Remove key"
                     >
                       <Trash2 className="h-4 w-4" />
