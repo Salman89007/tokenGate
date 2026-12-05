@@ -318,6 +318,29 @@ describe('Phase 2: Routing, Failover, Budget Caps, Secret Scrubber, Trimmer & SQ
     expect(summary.statusCode).toBe(200);
     expect(summary.json().totalCostUsd).toBeCloseTo(1.23, 4);
 
+    // Daily timeseries endpoint
+    const ts = await app.inject({
+      method: 'GET',
+      url: '/admin/timeseries?days=7',
+      headers: { 'x-tokengate-admin-token': 'secret-session-token' },
+    });
+    expect(ts.statusCode).toBe(200);
+    expect(ts.json().items).toHaveLength(1);
+    expect(ts.json().items[0].requests).toBe(1);
+
+    // Anthropic count_tokens compatibility endpoint
+    const countRes = await app.inject({
+      method: 'POST',
+      url: '/v1/messages/count_tokens',
+      payload: {
+        model: 'claude-sonnet-4',
+        system: 'Be concise.',
+        messages: [{ role: 'user', content: 'Hello world from Claude Code!' }],
+      },
+    });
+    expect(countRes.statusCode).toBe(200);
+    expect(countRes.json().input_tokens).toBeGreaterThan(0);
+
     await app.close();
   });
 });

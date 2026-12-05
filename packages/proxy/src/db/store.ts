@@ -27,6 +27,14 @@ export interface SpendSummary {
   monthlyUsd: number;
 }
 
+export interface DailyTimeseriesPoint {
+  day: string;
+  requests: number;
+  tokensIn: number;
+  tokensOut: number;
+  costUsd: number;
+}
+
 export interface DashboardSummary {
   totalRequests: number;
   totalTokensIn: number;
@@ -499,6 +507,32 @@ export class TokenGateStore {
         costUsd: Number(r.cost_usd),
       })),
     };
+  }
+
+  getDailyTimeseries(days = 7): DailyTimeseriesPoint[] {
+    const safeDays = Math.min(90, Math.max(1, Math.floor(days)));
+    const rows = this.db
+      .prepare(`
+        SELECT
+          date(timestamp) AS day,
+          COUNT(*) AS requests,
+          COALESCE(SUM(tokens_in), 0) AS tokens_in,
+          COALESCE(SUM(tokens_out), 0) AS tokens_out,
+          COALESCE(SUM(estimated_cost_usd), 0.0) AS cost_usd
+        FROM usage_logs
+        WHERE timestamp >= datetime('now', '-' || ? || ' days')
+        GROUP BY date(timestamp)
+        ORDER BY day ASC
+      `)
+      .all(safeDays) as Array<Record<string, unknown>>;
+
+    return rows.map((r) => ({
+      day: r.day as string,
+      requests: Number(r.requests),
+      tokensIn: Number(r.tokens_in),
+      tokensOut: Number(r.tokens_out),
+      costUsd: Number(r.cost_usd),
+    }));
   }
 
   // --- Scrubber Audit Log (metadata only, NEVER secrets) ---

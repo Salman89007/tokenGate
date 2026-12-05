@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
+  BarChart3,
   Check,
   Copy,
   DollarSign,
   RefreshCw,
   ShieldAlert,
   Sparkles,
+  Trash2,
   Zap,
 } from 'lucide-react';
 import type { UsageLogEntry } from '@tokengate/core';
-import { api, getProxyBaseUrl, type BudgetWithSpend, type DashboardSummary } from '../api';
+import {
+  api,
+  getProxyBaseUrl,
+  type BudgetWithSpend,
+  type DailyTimeseriesPoint,
+  type DashboardSummary,
+} from '../api';
 
 export function Dashboard() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [series, setSeries] = useState<DailyTimeseriesPoint[]>([]);
   const [budgets, setBudgets] = useState<BudgetWithSpend[]>([]);
   const [recent, setRecent] = useState<UsageLogEntry[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -23,8 +32,14 @@ export function Dashboard() {
 
   const refresh = async () => {
     try {
-      const [s, b, u] = await Promise.all([api.summary(), api.budgets(), api.usage(10)]);
+      const [s, ts, b, u] = await Promise.all([
+        api.summary(),
+        api.timeseries(7),
+        api.budgets(),
+        api.usage(10),
+      ]);
       setSummary(s);
+      setSeries(ts.items);
       setBudgets(b.items);
       setRecent(u.items);
       setError(null);
@@ -64,6 +79,12 @@ export function Dashboard() {
   };
 
   const maxProviderReq = Math.max(1, ...(summary?.byProvider.map((p) => p.requests) ?? [1]));
+  const maxDayReq = Math.max(1, ...series.map((d) => d.requests));
+
+  const removeBudget = async (projectTag: string) => {
+    await api.deleteBudget(projectTag);
+    await refresh();
+  };
 
   return (
     <div className="space-y-6">
@@ -159,6 +180,41 @@ export function Dashboard() {
         </div>
       </div>
 
+      {/* 7-Day Daily Usage Chart */}
+      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-sky-400" />
+            <h2 className="text-sm font-semibold text-white">7-Day Usage &amp; Cost</h2>
+          </div>
+          <span className="text-xs text-slate-500">Local SQLite ledger</span>
+        </div>
+        {series.length === 0 ? (
+          <p className="text-sm text-slate-500">No daily history recorded yet.</p>
+        ) : (
+          <div className="flex h-36 items-end gap-2 pt-4">
+            {series.map((d) => {
+              const heightPct = Math.max(8, Math.round((d.requests / maxDayReq) * 100));
+              return (
+                <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
+                  <span className="text-[10px] text-slate-400">
+                    {d.requests} · ${d.costUsd.toFixed(3)}
+                  </span>
+                  <div className="flex h-24 w-full items-end rounded-md bg-slate-950/70 p-1">
+                    <div
+                      className="w-full rounded bg-gradient-to-t from-emerald-600 to-sky-400 transition-all"
+                      style={{ height: `${heightPct}%` }}
+                      title={`${d.day}: ${d.requests} req, $${d.costUsd.toFixed(4)}`}
+                    />
+                  </div>
+                  <span className="text-[10px] text-slate-500">{d.day.slice(5)}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Provider Chart + Budget Bars */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
@@ -211,8 +267,17 @@ export function Dashboard() {
                           {b.onLimitAction}
                         </span>
                       </span>
-                      <span className="text-slate-400">
-                        ${used.toFixed(4)} / ${limit.toFixed(2)}
+                      <span className="flex items-center gap-2 text-slate-400">
+                        <span>
+                          ${used.toFixed(4)} / ${limit.toFixed(2)}
+                        </span>
+                        <button
+                          onClick={() => void removeBudget(b.projectTag)}
+                          className="text-slate-500 hover:text-rose-400"
+                          title="Delete budget"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">

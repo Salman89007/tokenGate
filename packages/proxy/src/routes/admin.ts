@@ -23,6 +23,12 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: PipelineContext):
   // Dashboard summary
   app.get('/admin/summary', async () => ctx.store.getDashboardSummary());
 
+  // Daily time-series chart data
+  app.get<{ Querystring: { days?: string } }>('/admin/timeseries', async (req) => {
+    const days = Math.min(90, Math.max(1, Number(req.query.days) || 7));
+    return { items: ctx.store.getDailyTimeseries(days) };
+  });
+
   // Usage logs (metadata only, never prompts)
   app.get<{ Querystring: { limit?: string } }>('/admin/usage', async (req) => {
     const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 50));

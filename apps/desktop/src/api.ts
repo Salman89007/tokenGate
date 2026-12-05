@@ -39,6 +39,14 @@ export interface DashboardSummary {
   }>;
 }
 
+export interface DailyTimeseriesPoint {
+  day: string;
+  requests: number;
+  tokensIn: number;
+  tokensOut: number;
+  costUsd: number;
+}
+
 export interface BudgetWithSpend extends BudgetConfig {
   spend: {
     dailyTokens: number;
@@ -125,6 +133,18 @@ export async function deleteKeyFromKeychain(providerId: ProviderId): Promise<boo
   return true;
 }
 
+export async function getCloseToTray(): Promise<boolean> {
+  const invoke = getTauriInvoke();
+  if (!invoke) return true;
+  return invoke<boolean>('get_close_to_tray');
+}
+
+export async function setCloseToTray(enabled: boolean): Promise<boolean> {
+  const invoke = getTauriInvoke();
+  if (!invoke) return enabled;
+  return invoke<boolean>('set_close_to_tray', { enabled });
+}
+
 export async function getAutostartEnabled(): Promise<boolean> {
   const invoke = getTauriInvoke();
   if (!invoke) return false;
@@ -156,6 +176,8 @@ async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   health: () => adminFetch<{ status: string; service: string; version: string }>('/health'),
   summary: () => adminFetch<DashboardSummary>('/admin/summary'),
+  timeseries: (days = 7) =>
+    adminFetch<{ items: DailyTimeseriesPoint[] }>(`/admin/timeseries?days=${days}`),
   usage: (limit = 50) => adminFetch<{ items: UsageLogEntry[] }>(`/admin/usage?limit=${limit}`),
   scrubberLogs: (limit = 100) =>
     adminFetch<{ items: ScrubberEventEntry[] }>(`/admin/scrubber-logs?limit=${limit}`),

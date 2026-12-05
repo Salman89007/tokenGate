@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import type { BudgetLimitAction, GuardrailSettings, ModelPricingEntry } from '@tokengate/core';
-import { api, getAutostartEnabled, isTauriRuntime, restartProxyOnPort, setAutostartEnabled } from '../api';
+import {
+  api,
+  getAutostartEnabled,
+  getCloseToTray,
+  isTauriRuntime,
+  restartProxyOnPort,
+  setAutostartEnabled,
+  setCloseToTray,
+} from '../api';
 
 export function Settings() {
   const [port, setPort] = useState(4040);
@@ -21,11 +29,17 @@ export function Settings() {
   const [savedNotice, setSavedNotice] = useState('');
 
   useEffect(() => {
-    void Promise.all([api.settings(), api.pricing(), getAutostartEnabled()]).then(([s, p, auto]) => {
+    void Promise.all([
+      api.settings(),
+      api.pricing(),
+      getAutostartEnabled(),
+      getCloseToTray(),
+    ]).then(([s, p, auto, tray]) => {
       setPort(s.port);
       setGuardrails(s.guardrails);
       setPricing(p.items);
       setAutostart(auto);
+      setTrayEnabled(tray);
     });
   }, []);
 
@@ -33,6 +47,7 @@ export function Settings() {
     await api.saveSettings(guardrails);
     if (isTauriRuntime()) {
       await setAutostartEnabled(autostart);
+      await setCloseToTray(trayEnabled);
       if (port >= 1024 && port <= 65535) {
         await restartProxyOnPort(port);
       }

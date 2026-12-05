@@ -12,6 +12,34 @@ import {
 import type { RouteContext } from './openai.js';
 
 export function registerAnthropicRoutes(app: FastifyInstance, ctx: RouteContext): void {
+  // POST /v1/messages/count_tokens (used by Claude Code & Anthropic SDKs for local token estimates)
+  app.post<{ Body: Partial<AnthropicMessagesRequest> }>('/v1/messages/count_tokens', async (request, reply) => {
+    const body = request.body ?? {};
+    let totalChars = 0;
+    if (typeof body.system === 'string') totalChars += body.system.length;
+    else if (Array.isArray(body.system)) {
+      for (const b of body.system) totalChars += b.text?.length ?? 0;
+    }
+    if (Array.isArray(body.messages)) {
+      for (const m of body.messages) {
+        if (typeof m.content === 'string') totalChars += m.content.length;
+        else if (Array.isArray(m.content)) {
+          for (const block of m.content) {
+            if (block.type === 'text') totalChars += block.text.length;
+            else if (block.type === 'tool_use') totalChars += JSON.stringify(block.input ?? {}).length + block.name.length;
+            else if (block.type === 'tool_result') {
+              totalChars += typeof block.content === 'string' ? block.content.length : JSON.stringify(block.content ?? '').length;
+            }
+          }
+        }
+      }
+    }
+    if (Array.isArray(body.tools)) {
+      totalChars += JSON.stringify(body.tools).length;
+    }
+    return reply.send({ input_tokens: Math.ceil(totalChars / 4) });
+  });
+
   // POST /v1/messages (Claude Code compatible via ANTHROPIC_BASE_URL=http://127.0.0.1:<port>)
   app.post<{ Body: AnthropicMessagesRequest }>('/v1/messages', async (request, reply) => {
     const body = request.body;

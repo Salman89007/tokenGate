@@ -97,6 +97,14 @@ export function Providers() {
                 </div>
               </div>
 
+              {p.isLocal && (
+                <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-400">
+                  Local fallback provider ($0). Install a fast coding model with{' '}
+                  <code className="text-emerald-300">ollama pull qwen2.5-coder:7b</code> and click{' '}
+                  <strong>Test Connection</strong>.
+                </div>
+              )}
+
               {!p.isLocal && (
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <div className="relative flex-1">

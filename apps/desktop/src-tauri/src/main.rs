@@ -3,18 +3,20 @@
 mod keychain;
 mod sidecar;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use rand::RngCore;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    Manager, RunEvent, State,
+    Manager, RunEvent, State, WindowEvent,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 struct AppState {
     admin_token: String,
     proxy_port: Mutex<u16>,
+    close_to_tray: AtomicBool,
     proxy: sidecar::ProxyProcess,
 }
 
@@ -55,6 +57,17 @@ fn restart_proxy(
 }
 
 #[tauri::command]
+fn set_close_to_tray(state: State<'_, AppState>, enabled: bool) -> bool {
+    state.close_to_tray.store(enabled, Ordering::Relaxed);
+    enabled
+}
+
+#[tauri::command]
+fn get_close_to_tray(state: State<'_, AppState>) -> bool {
+    state.close_to_tray.load(Ordering::Relaxed)
+}
+
+#[tauri::command]
 fn set_autostart_enabled(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
     let manager = app.autolaunch();
     if enabled {
@@ -81,7 +94,17 @@ fn main() {
         .manage(AppState {
             admin_token,
             proxy_port: Mutex::new(4040),
+            close_to_tray: AtomicBool::new(true),
             proxy: sidecar::ProxyProcess::new(),
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let state = window.state::<AppState>();
+                if state.close_to_tray.load(Ordering::Relaxed) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .setup(|app| {
             // Auto-start local proxy sidecar on 127.0.0.1:4040
@@ -119,6 +142,8 @@ fn main() {
             keychain::delete_provider_key,
             get_proxy_connection,
             restart_proxy,
+            set_close_to_tray,
+            get_close_to_tray,
             set_autostart_enabled,
             get_autostart_enabled,
         ])
